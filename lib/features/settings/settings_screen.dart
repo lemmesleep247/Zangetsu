@@ -1,3 +1,4 @@
+import 'buffer_cache_screen.dart';
 import 'dart:async';
 import '../../core/theme/theme_controller.dart';
 import 'dart:io';
@@ -36,6 +37,7 @@ import '../../core/aniyomi/aniyomi_provider.dart';
 import '../../core/provider/cloudstream_provider.dart';
 import '../../core/provider/cs_dns.dart';
 import '../../core/provider/provider_manager.dart';
+import '../companion/companion_settings_screen.dart';
 import '../downloads/downloads_screen.dart';
 import '../history/history_screen.dart';
 import 'app_face_screen.dart';
@@ -80,7 +82,6 @@ import '../sources/source_health_screen.dart';
 import '../sources/sources_screen.dart';
 import 'source_priority_screen.dart';
 import 'player_controls_screen.dart';
-import 'native_player_cache_screen.dart';
 import 'connected_services_screen.dart';
 import 'settings_search_index.dart';
 import 'cubit/settings_cubit.dart';
@@ -98,6 +99,11 @@ class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key, this.showBackButton = false});
 
   final bool showBackButton;
+
+  /// Test hook: forces the Android/iOS-only "TV remote" entry on or off.
+  /// [Platform] cannot be faked in widget tests. Null uses the real platform.
+  @visibleForTesting
+  static bool? debugShowTvRemoteEntry;
 
   @override
   State<SettingsScreen> createState() => _SettingsScreenState();
@@ -717,7 +723,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   subtitle: 'Watching as ${profile.name}',
                 ),
                 _accountTile(auth),
-                services.single.toTile(),
+                // Build every account entry; .single would throw if the
+                // section ever holds more than one.
+                for (final entry in services) entry.toTile(),
               ],
             ),
           );
@@ -831,6 +839,20 @@ class _SettingsScreenState extends State<SettingsScreen> {
     required int enabledCount,
     required int connectedCount,
   }) => [
+    // Phone remote pairing: on TVs it lets a phone control this TV, on
+    // phones it connects to a TV. Only Android and iOS have the native side.
+    if (SettingsScreen.debugShowTvRemoteEntry ??
+        (Platform.isAndroid || Platform.isIOS))
+      _SettingsEntry(
+        section: SettingsSection.account,
+        icon: Icons.connected_tv_rounded,
+        title: 'TV remote',
+        subtitle: _isTv
+            ? 'Control this TV with your phone'
+            : 'Connect to your TV',
+        keywords: 'remote companion pairing bluetooth wifi tv',
+        onTap: () => _push(const CompanionSettingsScreen()),
+      ),
     _SettingsEntry(
       section: SettingsSection.account,
       icon: Icons.link_rounded,
@@ -1203,6 +1225,21 @@ class _SettingsScreenState extends State<SettingsScreen> {
         ),
         onTap: _pickDns,
       ),
+    _SettingsEntry(
+      section: SettingsSection.advanced,
+      icon: Icons.list_alt_rounded,
+      title: l10n.chooseLinkFirst,
+      subtitle: l10n.chooseLinkFirstSubtitle,
+      keywords: 'link mirror server choose pick sheet before play source list',
+      trailing: Switch.adaptive(
+        value: sl<PlaybackPrefs>().chooseLinkFirst,
+        activeThumbColor: AppColors.accent,
+        onChanged: (v) async {
+          await sl<PlaybackPrefs>().setChooseLinkFirst(v);
+          if (mounted) setState(() {});
+        },
+      ),
+    ),
     _SettingsEntry(
       section: SettingsSection.advanced,
       id: LeafParent.privacy,
