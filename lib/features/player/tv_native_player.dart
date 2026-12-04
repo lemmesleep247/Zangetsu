@@ -128,6 +128,9 @@ class TvNativePlayer {
     int? tmdbId,
     bool tmdbIsTv = false,
     String? imdbId,
+    String? synopsis,
+    String? year,
+    List<String> cast = const [],
   }) async {
     if (startIndex < 0 || startIndex >= episodes.length) return false;
     lastFailure = null;
@@ -221,6 +224,10 @@ class TvNativePlayer {
     final launch = _ch.invokeMapMethod<String, dynamic>('launch', {
       'resolveOnOpen': true,
       'title': _showTitle,
+      // Pause-sheet metadata (shown after a few seconds paused).
+      'synopsis': ?synopsis,
+      'year': ?year,
+      'cast': cast.take(6).toList(),
       'loadingArtwork': startupArtwork,
       'loadingLogo': ?loadingLogo,
       'loadingArtworkHeaders': ?playbackArtworkHeaders(
@@ -230,6 +237,8 @@ class TvNativePlayer {
       ),
       'episodeLabel': _episodeLabel(ep),
       'episodeLabels': [for (final e in _episodes) _episodeLabel(e)],
+      // Up-next card picture; empty string = none.
+      'episodeThumbs': [for (final e in _episodes) e.thumbnail ?? ''],
       'episodeCount': episodes.length,
       'startIndex': startIndex,
       'category': category,
@@ -557,6 +566,25 @@ class TvNativePlayer {
           ];
         } catch (_) {
           return const <Map>[];
+        }
+      case 'pauseInfo':
+        // Asked by the native pause sheet (Home launches don't carry a synopsis).
+        // On demand, so nothing is fetched for a video that is never paused.
+        final url = _showUrl;
+        if (url == null) return const <String, dynamic>{};
+        try {
+          final d = await sl<CatalogueRepository>().detail(
+            url,
+            category: _category,
+            sourceId: _sourceId,
+          );
+          return <String, dynamic>{
+            'synopsis': d.description,
+            'year': d.year,
+            'cast': d.cast.take(6).toList(),
+          };
+        } catch (_) {
+          return const <String, dynamic>{};
         }
       case 'skipsFor':
         final args = (call.arguments as Map).cast<String, dynamic>();
