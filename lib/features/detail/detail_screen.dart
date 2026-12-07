@@ -1374,6 +1374,9 @@ class _DetailViewState extends State<_DetailView>
                       ? context.l10n.external
                       : prefs.externalPlayerLabel)),
       isWatched: markedDone(ep),
+      chapterBookmarked: detail.type == ProviderType.manga
+          ? read.isBookmarked(readSource, readShowId, ep.id)
+          : null,
       tracksToServices: hub.anyConnected,
       // Metadata titles only, and only when there is something to survey: a
       // source-backed title already IS one source, and a row that opens an
@@ -1385,6 +1388,14 @@ class _DetailViewState extends State<_DetailView>
     if (action == null || !mounted) return;
 
     switch (action) {
+      case EpisodeAction.toggleBookmark:
+        await read.setBookmarked(
+          readSource,
+          readShowId,
+          ep.id,
+          bookmarked: !read.isBookmarked(readSource, readShowId, ep.id),
+        );
+        if (mounted) setState(() {});
       case EpisodeAction.pickPlayer:
         final choice = await showEpisodePlayerSheet(
           context,
@@ -1783,9 +1794,13 @@ class _DetailViewState extends State<_DetailView>
     // Live channels have no mirrors to choose between.
     // Once a server is remembered for this title the sheet steps aside and the
     // player re-picks it; Play mirror (long-press) is how you choose again.
+    // Chapters open in the reader: there are no links to choose between.
+    final reads =
+        detail.type == ProviderType.novel || detail.type == ProviderType.manga;
     final askFirst =
         sl<PlaybackPrefs>().chooseLinkFirst &&
         !detail.isLive &&
+        !reads &&
         sl<TitlePrefsStore>().sourceLabel(
               widget.item.sourceId,
               widget.item.url,
@@ -1794,6 +1809,7 @@ class _DetailViewState extends State<_DetailView>
     // Stremio has its own links sheet (above); a remembered Stremio link falls
     // through here, and must go straight to the player, not this sheet.
     if (!toTv &&
+        !reads &&
         widget.item.sourceId != stremioSourceId &&
         initialSource == null &&
         index >= 0 &&
@@ -2988,6 +3004,7 @@ class _DetailViewState extends State<_DetailView>
           // Only a catalogue title has another source to fall back on.
           onSwitchSource: ZmodeIds.isZ(item.url) ? _switchSource : null,
           isReading: isReading,
+          canBookmarkChapters: detail.type == ProviderType.manga,
           filmMeta: _filmMeta(detail),
           filmTitle: detail.title,
           hasScheduledVideos: detail.hasScheduledVideos,

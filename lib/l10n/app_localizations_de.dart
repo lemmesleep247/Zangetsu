@@ -150,6 +150,18 @@ class AppLocalizationsDe extends AppLocalizations {
   String get filter => 'Filter';
 
   @override
+  String get bookmarked => 'Bookmarked';
+
+  @override
+  String get bookmarkChapter => 'Bookmark chapter';
+
+  @override
+  String get removeChapterBookmark => 'Remove chapter bookmark';
+
+  @override
+  String get noBookmarkedChapters => 'No bookmarked chapters';
+
+  @override
   String get connect => 'Verbinden';
 
   @override
@@ -1156,6 +1168,9 @@ class AppLocalizationsDe extends AppLocalizations {
   String get fit => 'Einpassen';
 
   @override
+  String get paperPageTurn => 'Paper turn (single-page only)';
+
+  @override
   String get background => 'Hintergrund';
 
   @override
@@ -1848,6 +1863,23 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get turnAllOff => 'Alle aus';
+
+  @override
+  String get turnedOn => 'Turned on';
+
+  @override
+  String get moreSources => 'More sources';
+
+  @override
+  String get findASource => 'Find a source';
+
+  @override
+  String get infoAndSearch => 'Info & search';
+
+  @override
+  String sourcesOnCount(int on, int total) {
+    return 'Pick where search looks · $on of $total on';
+  }
 
   @override
   String get extensionsUpdated => 'Erweiterungen aktualisiert';
@@ -6116,4 +6148,34 @@ class AppLocalizationsDe extends AppLocalizations {
   String ttsDownloadingPercent(int percent) {
     return 'Downloading $percent%';
   }
+
+  @override
+  String get bufferSectionPrefetch => 'Vorabruf & Pre-Caching';
+
+  @override
+  String get cacheNextEpisodeEarly => 'Cache next episode early';
+
+  @override
+  String get cacheNextEpisodeEarlyDescription =>
+      'Get the next episode ready near the end of this one so it starts faster. Uses a little data.';
+
+  @override
+  String nextUpHeader(int seconds) {
+    return 'ALS NÄCHSTES · ${seconds}s';
+  }
+
+  @override
+  String nextUpEpisodePrefix(String number) {
+    return 'Ep $number';
+  }
+
+  @override
+  String get nextEpisodeCountdown => 'Countdown für nächste Folge';
+
+  @override
+  String get showNextEpisodePopup => '„Nächste Folge“-Popup anzeigen';
+
+  @override
+  String get showNextEpisodePopupDescription =>
+      'Show a countdown card near the end of an episode, before the next one starts. Needs autoplay next.';
 }

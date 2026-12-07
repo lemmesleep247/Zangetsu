@@ -150,6 +150,18 @@ class AppLocalizationsTr extends AppLocalizations {
   String get filter => 'Filtre';
 
   @override
+  String get bookmarked => 'Bookmarked';
+
+  @override
+  String get bookmarkChapter => 'Bookmark chapter';
+
+  @override
+  String get removeChapterBookmark => 'Remove chapter bookmark';
+
+  @override
+  String get noBookmarkedChapters => 'No bookmarked chapters';
+
+  @override
   String get connect => 'Bağlan';
 
   @override
@@ -1159,6 +1171,9 @@ class AppLocalizationsTr extends AppLocalizations {
   String get fit => 'Sığdır';
 
   @override
+  String get paperPageTurn => 'Paper turn (single-page only)';
+
+  @override
   String get background => 'Arka plan';
 
   @override
@@ -1849,6 +1864,23 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get turnAllOff => 'Tümünü kapat';
+
+  @override
+  String get turnedOn => 'Turned on';
+
+  @override
+  String get moreSources => 'More sources';
+
+  @override
+  String get findASource => 'Find a source';
+
+  @override
+  String get infoAndSearch => 'Info & search';
+
+  @override
+  String sourcesOnCount(int on, int total) {
+    return 'Pick where search looks · $on of $total on';
+  }
 
   @override
   String get extensionsUpdated => 'Uzantılar güncellendi';
@@ -6087,4 +6119,34 @@ class AppLocalizationsTr extends AppLocalizations {
   String ttsDownloadingPercent(int percent) {
     return 'Downloading $percent%';
   }
+
+  @override
+  String get bufferSectionPrefetch => 'Ön getirme ve ön önbellekleme';
+
+  @override
+  String get cacheNextEpisodeEarly => 'Cache next episode early';
+
+  @override
+  String get cacheNextEpisodeEarlyDescription =>
+      'Get the next episode ready near the end of this one so it starts faster. Uses a little data.';
+
+  @override
+  String nextUpHeader(int seconds) {
+    return 'SIRADAKİ · ${seconds}sn';
+  }
+
+  @override
+  String nextUpEpisodePrefix(String number) {
+    return 'Bölüm $number';
+  }
+
+  @override
+  String get nextEpisodeCountdown => 'Sonraki Bölüm geri sayımı';
+
+  @override
+  String get showNextEpisodePopup => 'Sonraki Bölüm açılır penceresini göster';
+
+  @override
+  String get showNextEpisodePopupDescription =>
+      'Show a countdown card near the end of an episode, before the next one starts. Needs autoplay next.';
 }

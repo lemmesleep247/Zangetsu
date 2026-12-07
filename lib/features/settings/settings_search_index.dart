@@ -150,6 +150,16 @@ final settingsLeaves = <SettingsLeaf>[
   ),
   SettingsLeaf(
     LeafParent.playback,
+    (l) => l.showNextEpisodePopup,
+    keywords: 'up next card popup countdown',
+  ),
+  SettingsLeaf(
+    LeafParent.playback,
+    (l) => l.nextEpisodeCountdown,
+    keywords: 'up next timer seconds delay countdown',
+  ),
+  SettingsLeaf(
+    LeafParent.playback,
     (l) => l.autoSkipFillerEpisodes,
     keywords: 'filler tenrai',
   ),
@@ -257,6 +267,11 @@ final settingsLeaves = <SettingsLeaf>[
     LeafParent.playback,
     (l) => l.bufferAndCache,
     keywords: 'buffer cache memory disk mb seconds minutes length size stall android player custom',
+  ),
+  SettingsLeaf(
+    LeafParent.playback,
+    (l) => l.cacheNextEpisodeEarly,
+    keywords: 'cache next episode early 4-10s buffer',
   ),
   SettingsLeaf(
     LeafParent.playback,

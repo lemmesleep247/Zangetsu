@@ -150,6 +150,18 @@ class AppLocalizationsAr extends AppLocalizations {
   String get filter => 'تصفية';
 
   @override
+  String get bookmarked => 'Bookmarked';
+
+  @override
+  String get bookmarkChapter => 'Bookmark chapter';
+
+  @override
+  String get removeChapterBookmark => 'Remove chapter bookmark';
+
+  @override
+  String get noBookmarkedChapters => 'No bookmarked chapters';
+
+  @override
   String get connect => 'اتصال';
 
   @override
@@ -1163,6 +1175,9 @@ class AppLocalizationsAr extends AppLocalizations {
   String get fit => 'ملاءمة';
 
   @override
+  String get paperPageTurn => 'Paper turn (single-page only)';
+
+  @override
   String get background => 'الخلفية';
 
   @override
@@ -1849,6 +1864,23 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get turnAllOff => 'إيقاف الكل';
+
+  @override
+  String get turnedOn => 'Turned on';
+
+  @override
+  String get moreSources => 'More sources';
+
+  @override
+  String get findASource => 'Find a source';
+
+  @override
+  String get infoAndSearch => 'Info & search';
+
+  @override
+  String sourcesOnCount(int on, int total) {
+    return 'Pick where search looks · $on of $total on';
+  }
 
   @override
   String get extensionsUpdated => 'تم تحديث الإضافات';
@@ -6152,4 +6184,34 @@ class AppLocalizationsAr extends AppLocalizations {
   String ttsDownloadingPercent(int percent) {
     return 'Downloading $percent%';
   }
+
+  @override
+  String get bufferSectionPrefetch => 'الجلب المسبق والتخزين المؤقت';
+
+  @override
+  String get cacheNextEpisodeEarly => 'Cache next episode early';
+
+  @override
+  String get cacheNextEpisodeEarlyDescription =>
+      'Get the next episode ready near the end of this one so it starts faster. Uses a little data.';
+
+  @override
+  String nextUpHeader(int seconds) {
+    return 'التالي · $secondsث';
+  }
+
+  @override
+  String nextUpEpisodePrefix(String number) {
+    return 'ح $number';
+  }
+
+  @override
+  String get nextEpisodeCountdown => 'عدّاد الحلقة التالية';
+
+  @override
+  String get showNextEpisodePopup => 'إظهار نافذة الحلقة التالية';
+
+  @override
+  String get showNextEpisodePopupDescription =>
+      'Show a countdown card near the end of an episode, before the next one starts. Needs autoplay next.';
 }

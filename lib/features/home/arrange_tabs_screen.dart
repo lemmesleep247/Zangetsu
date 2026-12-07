@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
 import '../../core/models/watch_status.dart';
+import '../../core/playback/category_store.dart';
+import '../../core/profiles/profile_scope.dart';
 import '../../l10n/l10n.dart';
 import 'library_filter.dart';
 
@@ -8,22 +10,38 @@ import 'library_filter.dart';
 /// order. Drag by the handle, or use the arrows (focusable, so a TV remote
 /// works too).
 class ArrangeTabsScreen extends StatefulWidget {
-  const ArrangeTabsScreen({super.key, required this.reading});
+  const ArrangeTabsScreen({
+    super.key,
+    required this.reading,
+    required this.categories,
+    this.profileId = kDefaultProfileId,
+  });
   final bool reading;
+  final List<ListCategory> categories;
+  final String profileId;
 
   @override
   State<ArrangeTabsScreen> createState() => _ArrangeTabsScreenState();
 }
 
 class _ArrangeTabsScreenState extends State<ArrangeTabsScreen> {
-  final List<String> _ids = LibraryTabPrefs.order;
+  late final Map<String, String> _categories = {
+    for (final category in widget.categories)
+      'cat:${category.id}': category.name,
+  };
+  late final List<String> _ids = orderLibraryTabs(
+    [...defaultLibraryTabIds, ..._categories.keys],
+    (id) => id,
+    profileId: widget.profileId,
+  );
 
   String _label(String id) => id == 'all'
       ? context.l10n.all
-      : shortLabelFor(
-          WatchStatus.values.firstWhere((s) => 'status:${s.name}' == id),
-          reading: widget.reading,
-        );
+      : _categories[id] ??
+            shortLabelFor(
+              WatchStatus.values.firstWhere((s) => 'status:${s.name}' == id),
+              reading: widget.reading,
+            );
 
   void _move(int from, int to) {
     if (to < 0 || to >= _ids.length) return;
@@ -31,7 +49,7 @@ class _ArrangeTabsScreenState extends State<ArrangeTabsScreen> {
   }
 
   Future<void> _done() async {
-    await LibraryTabPrefs.save(_ids);
+    await LibraryTabPrefs.save(_ids, profileId: widget.profileId);
     if (mounted) Navigator.of(context).pop(true);
   }
 

@@ -14,6 +14,7 @@ import '../../core/models/media_item.dart';
 import '../../core/anilist/anilist_service.dart';
 import '../../core/playback/category_store.dart';
 import '../../core/playback/playback_prefs.dart';
+import '../../core/profiles/profile_scope.dart';
 import '../../l10n/ui_strings.dart';
 import '../../core/ui/reveal_item.dart';
 import '../../core/ui/global_messenger.dart';
@@ -672,10 +673,21 @@ class _MyListViewState extends State<_MyListView> with WidgetsBindingObserver {
         if (isMyList)
           MenuItemButton(
             onPressed: () async {
+              final mode = _selectedKind(context);
+              final entries = context.read<MyListCubit>().state;
+              final counts =
+                  _categoryCounts?.forEntries(entries, mode) ??
+                  const <String, int>{};
+              final categories = (_cats?.all() ?? const <ListCategory>[])
+                  .where(_categoryFitsKind(counts))
+                  .toList();
+              final profileId = _cats?.profileId ?? kDefaultProfileId;
               await Navigator.of(context).push(
                 MaterialPageRoute(
                   builder: (_) => ArrangeTabsScreen(
-                    reading: _selectedKind(context).isReading,
+                    reading: mode.isReading,
+                    categories: categories,
+                    profileId: profileId,
                   ),
                 ),
               );
@@ -1294,8 +1306,8 @@ class _MyListViewState extends State<_MyListView> with WidgetsBindingObserver {
           count: modeEntries.where((e) => e.status == st).length,
           test: (e) => e.status == st,
         ),
-      // User-made categories come after the statuses, in their own order.
-      // Long-press one to rename, delete or reorder it.
+      // User-made categories follow the statuses by default.
+      // Long-press one to rename or delete it.
       //
       // Only the ones that mean something for the kind on screen: a category
       // is not tied to a kind, so one made under Streaming used to appear
@@ -1325,7 +1337,11 @@ class _MyListViewState extends State<_MyListView> with WidgetsBindingObserver {
           ),
     ];
     final views = isMyList
-        ? orderLibraryTabs(builtViews, (t) => t.id)
+        ? orderLibraryTabs(
+            builtViews,
+            (t) => t.id,
+            profileId: _cats?.profileId ?? kDefaultProfileId,
+          )
         : builtViews;
     final selectedId = (_pickedTab || widget.initialStatus != null || !isMyList)
         ? _selectedTabId

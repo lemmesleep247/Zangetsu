@@ -356,14 +356,16 @@ class _HomeViewState extends State<_HomeView> {
   }
 
   void _selectHomeCatalogueSource(String sourceId) {
-    if (sourceId == _sourceCatalogueSourceId) return;
+    final mode = sl<ContentModeCubit>().state;
+    if (sourceId == _sourceCatalogueSourceId &&
+        sourceId == HomeCataloguePrefs.sourceIdFor(mode)) {
+      return;
+    }
     setState(() {
       _sourceCatalogueSourceId = sourceId;
       _sourceCatalogueSections = const [];
     });
-    unawaited(
-      HomeCataloguePrefs.setSourceIdFor(sl<ContentModeCubit>().state, sourceId),
-    );
+    unawaited(HomeCataloguePrefs.setSourceIdFor(mode, sourceId));
   }
 
   void _setSourceCatalogueSections(List<HomeSection> sections) {
@@ -1205,6 +1207,8 @@ class _HomeViewState extends State<_HomeView> {
         itemWidthForIndex: (i) => widths[i],
         itemHeight: heights.fold<double>(0, (a, b) => a > b ? a : b),
         itemCount: items.length,
+        prefetchUrl: (i) => items[i].cover,
+        prefetchHeaders: (i) => items[i].coverHeaders,
         onSeeAll: () => _openSeeAll(section, sourceCatalogue: sourceCatalogue),
         itemBuilder: (c, i) => Align(
           alignment: Alignment.topLeft,
@@ -1369,7 +1373,9 @@ class _HomeViewState extends State<_HomeView> {
         initialSourceId: HomeCataloguePrefs.sourceIdFor(mode),
         onSourceSelected: (sourceId) {
           _sourceCatalogueSourceId = sourceId;
-          unawaited(HomeCataloguePrefs.setSourceIdFor(mode, sourceId));
+          if (HomeCataloguePrefs.sourceIdFor(mode) == null) {
+            unawaited(HomeCataloguePrefs.setSourceIdFor(mode, sourceId));
+          }
         },
         onSectionsChanged: _setSourceCatalogueSections,
         sectionBuilder: (section) =>

@@ -399,6 +399,30 @@ abstract class AppLocalizations {
   /// **'Filter'**
   String get filter;
 
+  /// No description provided for @bookmarked.
+  ///
+  /// In en, this message translates to:
+  /// **'Bookmarked'**
+  String get bookmarked;
+
+  /// No description provided for @bookmarkChapter.
+  ///
+  /// In en, this message translates to:
+  /// **'Bookmark chapter'**
+  String get bookmarkChapter;
+
+  /// No description provided for @removeChapterBookmark.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove chapter bookmark'**
+  String get removeChapterBookmark;
+
+  /// No description provided for @noBookmarkedChapters.
+  ///
+  /// In en, this message translates to:
+  /// **'No bookmarked chapters'**
+  String get noBookmarkedChapters;
+
   /// No description provided for @connect.
   ///
   /// In en, this message translates to:
@@ -2229,6 +2253,12 @@ abstract class AppLocalizations {
   /// **'Fit'**
   String get fit;
 
+  /// No description provided for @paperPageTurn.
+  ///
+  /// In en, this message translates to:
+  /// **'Paper turn (single-page only)'**
+  String get paperPageTurn;
+
   /// No description provided for @background.
   ///
   /// In en, this message translates to:
@@ -3525,6 +3555,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Turn all off'**
   String get turnAllOff;
+
+  /// No description provided for @turnedOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Turned on'**
+  String get turnedOn;
+
+  /// No description provided for @moreSources.
+  ///
+  /// In en, this message translates to:
+  /// **'More sources'**
+  String get moreSources;
+
+  /// No description provided for @findASource.
+  ///
+  /// In en, this message translates to:
+  /// **'Find a source'**
+  String get findASource;
+
+  /// No description provided for @infoAndSearch.
+  ///
+  /// In en, this message translates to:
+  /// **'Info & search'**
+  String get infoAndSearch;
+
+  /// No description provided for @sourcesOnCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick where search looks · {on} of {total} on'**
+  String sourcesOnCount(int on, int total);
 
   /// No description provided for @extensionsUpdated.
   ///
@@ -10569,6 +10629,54 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Downloading {percent}%'**
   String ttsDownloadingPercent(int percent);
+
+  /// No description provided for @bufferSectionPrefetch.
+  ///
+  /// In en, this message translates to:
+  /// **'Prefetch & pre-caching'**
+  String get bufferSectionPrefetch;
+
+  /// No description provided for @cacheNextEpisodeEarly.
+  ///
+  /// In en, this message translates to:
+  /// **'Cache next episode early'**
+  String get cacheNextEpisodeEarly;
+
+  /// No description provided for @cacheNextEpisodeEarlyDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Get the next episode ready near the end of this one so it starts faster. Uses a little data.'**
+  String get cacheNextEpisodeEarlyDescription;
+
+  /// No description provided for @nextUpHeader.
+  ///
+  /// In en, this message translates to:
+  /// **'UP NEXT · {seconds}s'**
+  String nextUpHeader(int seconds);
+
+  /// No description provided for @nextUpEpisodePrefix.
+  ///
+  /// In en, this message translates to:
+  /// **'Ep {number}'**
+  String nextUpEpisodePrefix(String number);
+
+  /// No description provided for @nextEpisodeCountdown.
+  ///
+  /// In en, this message translates to:
+  /// **'Next Episode countdown'**
+  String get nextEpisodeCountdown;
+
+  /// No description provided for @showNextEpisodePopup.
+  ///
+  /// In en, this message translates to:
+  /// **'Show Next Episode popup'**
+  String get showNextEpisodePopup;
+
+  /// No description provided for @showNextEpisodePopupDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Show a countdown card near the end of an episode, before the next one starts. Needs autoplay next.'**
+  String get showNextEpisodePopupDescription;
 }
 
 class _AppLocalizationsDelegate

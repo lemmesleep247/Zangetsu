@@ -77,6 +77,9 @@ import '../settings/settings_screen.dart';
 import '../companion/companion_settings_screen.dart';
 import '../companion/remote_session.dart';
 import '../companion/tv_remote_settings.dart';
+import 'gesture_math.dart';
+import 'next_up_helpers.dart';
+import 'next_up_pill.dart';
 import 'player_controller.dart';
 import 'player_watch_page.dart';
 import 'watch_page_motion.dart';
@@ -135,8 +138,9 @@ PlayerPresentation? rotationPresentation({
   required Orientation? last,
   required Orientation current,
   required PlayerPresentation presentation,
+  bool portraitFullscreen = false,
 }) {
-  if (last == null || last == current) {
+  if (portraitFullscreen || last == null || last == current) {
     return null;
   }
   if (current == Orientation.landscape &&
@@ -647,6 +651,17 @@ class _PlayerScreenState extends State<PlayerScreen> {
   Timer? _upNextTimer;
   int _upNextLeft = 0;
   bool _upNext = false;
+  // Up Next pill: shows when the credits start, counts down, then plays the
+  // next episode. Separate from the card above, which still covers an episode
+  // that ends without it (dismissed, or the setting off).
+  StreamSubscription<Duration>? _pillPosSub;
+  Timer? _pillTimer;
+  final ValueNotifier<int> _pillRemainingMs = ValueNotifier<int>(0);
+  int _pillTotalMs = 6000;
+  int _pillEndAtMs = 0;
+  int _pillIndex = -1;
+  int _pillDismissedIndex = -1;
+  bool _pillShown = false;
 
   // Sleep timer.
   Timer? _sleepTimer;
@@ -788,7 +803,11 @@ class _PlayerScreenState extends State<PlayerScreen> {
           .receiveBroadcastStream()
           .listen(
             (turn) {
-              if (!mounted || ModalRoute.of(context)?.isCurrent != true) return;
+              if (!mounted ||
+                  _isPortraitFullscreen ||
+                  ModalRoute.of(context)?.isCurrent != true) {
+                return;
+              }
               _followSensor = true;
               // The observer only reports a settled posture (dead zone between),
               // so hold it until the next turn; opening all four sides lets the
@@ -817,6 +836,11 @@ class _PlayerScreenState extends State<PlayerScreen> {
 
   /// The saved orientation selects the opening layout; Auto follows rotation.
   PlayerPresentation _presentation = PlayerPresentation.fullscreen;
+
+  bool get _isPortraitFullscreen =>
+      _presentation == PlayerPresentation.fullscreen &&
+      _portraitMode &&
+      !_followSensor;
 
   /// Season filter for the watch-page episode list. Null = all seasons; a
   /// new episode resets it so the list always opens on what is playing.
@@ -927,13 +951,13 @@ class _PlayerScreenState extends State<PlayerScreen> {
     }
   }
 
-  void _enterFullscreen({bool fromRotation = false}) {
+  void _enterFullscreen({bool fromRotation = false, bool portrait = false}) {
     _stopAmbientSampler();
     if (!fromRotation) _followSensor = false;
     _lastOrientation = MediaQuery.orientationOf(context);
     setState(() {
       _duration = _c.player.state.duration;
-      _portraitMode = false;
+      _portraitMode = portrait;
       _presentation = PlayerPresentation.fullscreen;
     });
     _applyPlayerSystemUi();
@@ -969,6 +993,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
       last: _lastOrientation,
       current: current,
       presentation: _presentation,
+      portraitFullscreen: _isPortraitFullscreen,
     );
     _lastOrientation = current;
     if (next == PlayerPresentation.watchPage) {
@@ -2116,6 +2141,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
     _completedSub = _c.player.stream.completed.listen((done) {
       if (done) _onEpisodeComplete();
     });
+    _pillPosSub = _c.player.stream.position.listen(_syncNextUpPill);
     if (mounted) setState(() => _ready = true);
     if (_presentation == PlayerPresentation.watchPage) {
       _startAmbientSampler();
@@ -2287,6 +2313,9 @@ class _PlayerScreenState extends State<PlayerScreen> {
     _seekDebounceTimer?.cancel();
     _hudTimer?.cancel();
     _upNextTimer?.cancel();
+    _pillTimer?.cancel();
+    _pillPosSub?.cancel();
+    _pillRemainingMs.dispose();
     _megaFlashTimer?.cancel();
     _sleepTimer?.cancel();
     _completedSub?.cancel();
@@ -2541,7 +2570,16 @@ class _PlayerScreenState extends State<PlayerScreen> {
     if (!_gesturesEnabled || _pinching) return;
     final h = MediaQuery.of(context).size.height;
     // Drag up (negative delta) increases the value.
-    _dragValue = (_dragValue - d.primaryDelta! / (h * 0.7)).clamp(0.0, 1.0);
+    _dragValue =
+        (_dragValue +
+                slideDelta(
+                  -d.primaryDelta!,
+                  h,
+                  _dragIsBrightness
+                      ? brightnessSlideHeights
+                      : volumeSlideHeights,
+                ))
+            .clamp(0.0, 1.0);
     if (_dragIsBrightness) {
       ScreenBrightness.instance
           .setApplicationScreenBrightness(_dragValue)
@@ -2603,10 +2641,9 @@ class _PlayerScreenState extends State<PlayerScreen> {
   void _onHDragUpdate(DragUpdateDetails d) {
     if (!_hSeeking || _pinching) return;
     final w = MediaQuery.of(context).size.width;
-    // Map the full screen width to the whole duration, so a partial swipe can
-    // reach anywhere (e.g. 7s → 20min) — like scrubbing the whole bar.
-    final perPx = _duration.inMilliseconds / w;
-    final deltaMs = (d.primaryDelta! * perPx).round();
+    // Full width is a minute or a few (see gesture_math.dart), so a swipe is a
+    // fine move; the seek bar is for long jumps.
+    final deltaMs = scrubDeltaMs(d.primaryDelta!, w, _duration.inMilliseconds);
     var t = _hSeekTarget.inMilliseconds + deltaMs;
     t = t.clamp(0, _duration.inMilliseconds);
     setState(() => _hSeekTarget = Duration(milliseconds: t));
@@ -2819,6 +2856,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
     }
     if (!_c.hasPlayableNext) return;
     if (!sl<PlaybackPrefs>().autoplayNext) return;
+    if (_pillShown) return; // the pill is already counting down to the same switch
     _upNextTimer?.cancel();
     setState(() {
       _upNext = true;
@@ -2834,6 +2872,125 @@ class _PlayerScreenState extends State<PlayerScreen> {
       }
     });
   }
+
+  /// Position tick: show the pill when the credits start, hide it when the
+  /// user seeks back before them or the episode changes.
+  void _syncNextUpPill(Duration pos) {
+    if (!mounted || !_ready) return;
+    final index = _c.state.currentIndex;
+    if (_pillShown) {
+      if (_pillIndex != index) {
+        _hideNextUpPill();
+        return;
+      }
+      final trigger = _pillTrigger();
+      if (trigger != null && pos.inMilliseconds + 3000 < trigger) {
+        _hideNextUpPill();
+      }
+      return;
+    }
+    if (_pillDismissedIndex == index || _upNext || _locked) return;
+    final prefs = sl<PlaybackPrefs>();
+    if (!prefs.showNextEpisodePopup || !prefs.autoplayNext) return;
+    if (sl<AppMode>().isTv || _sleepEndOfEpisode || !_c.hasPlayableNext) return;
+    if (!_c.player.state.playing) return;
+    final trigger = _pillTrigger();
+    if (trigger == null || pos.inMilliseconds < trigger) return;
+    _showNextUpPill(index);
+  }
+
+  int? _pillTrigger() => nextUpTriggerMs(
+    skips: _c.currentSkips,
+    durationMs: _c.player.state.duration.inMilliseconds,
+    countdownSeconds: sl<PlaybackPrefs>().nextEpisodeCountdownSeconds,
+  );
+
+  void _showNextUpPill(int index) {
+    _pillIndex = index;
+    _pillTotalMs = sl<PlaybackPrefs>().nextEpisodeCountdownSeconds * 1000;
+    _pillEndAtMs = DateTime.now().millisecondsSinceEpoch + _pillTotalMs;
+    _pillRemainingMs.value = _pillTotalMs;
+    setState(() => _pillShown = true);
+    _pillTimer?.cancel();
+    _pillTimer = Timer.periodic(const Duration(milliseconds: 100), (t) {
+      if (!mounted || !_pillShown) {
+        t.cancel();
+        return;
+      }
+      // Another episode was opened (Next, Previous, the list), or the sleep
+      // timer is set to stop here: this card no longer applies.
+      if (_pillIndex != _c.state.currentIndex || _sleepEndOfEpisode) {
+        _hideNextUpPill();
+        return;
+      }
+      // Paused, locked or buffering: the countdown waits instead of running out.
+      if (_locked || !_c.player.state.playing) {
+        _pillEndAtMs += 100;
+        return;
+      }
+      final left = _pillEndAtMs - DateTime.now().millisecondsSinceEpoch;
+      _pillRemainingMs.value = left < 0 ? 0 : left;
+      if (left <= 0) {
+        t.cancel();
+        _playFromPill();
+      }
+    });
+  }
+
+  void _hideNextUpPill() {
+    _pillTimer?.cancel();
+    if (_pillShown && mounted) setState(() => _pillShown = false);
+  }
+
+  void _playFromPill() {
+    final stale = _pillIndex != _c.state.currentIndex;
+    _hideNextUpPill();
+    if (stale) return;
+    _c.playNext(auto: true); // same switch as the Up next card and Next button
+  }
+
+  void _dismissNextUpPill() {
+    _pillDismissedIndex = _pillIndex;
+    _hideNextUpPill();
+  }
+
+  Widget _buildNextUpPill() {
+    // The episode playNext will actually open (it skips filler when asked to).
+    final nextIdx = _upNextIndex() ?? _c.state.currentIndex + 1;
+    final next = nextIdx < _c.episodes.length ? _c.episodes[nextIdx] : null;
+    final l10n = context.l10n;
+    final epNum = next != null
+        ? (episodeNumberInt(next) ?? (nextIdx + 1))
+        : (nextIdx + 1);
+    final prefix = l10n.nextUpEpisodePrefix('$epNum');
+    final name = next == null
+        ? ''
+        : cleanNextEpisodeTitleText(
+            episode: next,
+            index: nextIdx,
+            showTitle: widget.showTitle,
+          );
+    final thumb = (next?.thumbnail?.trim().isNotEmpty ?? false)
+        ? next!.thumbnail!.trim()
+        : (widget.cover ?? '');
+    return NextUpPill(
+      remainingMs: _pillRemainingMs,
+      totalMs: _pillTotalMs,
+      header: l10n.nextUpHeader,
+      title: name.isEmpty ? prefix : '$prefix · $name',
+      thumbUrl: thumb,
+      thumbHeaders: widget.coverHeaders,
+      onPlay: _playFromPill,
+      onDismiss: _dismissNextUpPill,
+    );
+  }
+
+  /// Full-screen layout: bottom-left, above the control bar when it is up.
+  Widget _buildNextUpPillFullscreen() => Positioned(
+    left: 16,
+    bottom: _controlsVisible ? 110 : 24,
+    child: SafeArea(child: _buildNextUpPill()),
+  );
 
   void _playUpNext() {
     _upNextTimer?.cancel();
@@ -3385,6 +3542,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
     _ControlsOverlay.showPlayerMorePanel(
       context: context,
       animatePortraitEntrance: true,
+      onFullscreen: () => _enterFullscreen(portrait: true),
       onInteract: _bumpControls,
       decoderLabel: _shortDecoder(_c.decoderMode),
       enhanceActive: sl<PlaybackPrefs>().videoShaderStyle != 'off',
@@ -3700,6 +3858,9 @@ class _PlayerScreenState extends State<PlayerScreen> {
                   ) ??
                   const SizedBox.shrink(),
             ),
+      nextUpOverlay: (_) => _pillShown && !_upNext && !_locked
+          ? _buildNextUpPill()
+          : const SizedBox.shrink(),
       edgeToEdge: prefs.portraitVideoEdgeToEdge,
       header: header,
       isMovie: widget.isMovie,
@@ -5140,6 +5301,8 @@ class _PlayerScreenState extends State<PlayerScreen> {
 
                   // 7. Up-next card (auto-advance countdown).
                   if (_upNext) _buildUpNextCard(),
+                  if (_pillShown && !_upNext && !_locked)
+                    _buildNextUpPillFullscreen(),
 
                   // 8. In-room chat panel — slides in from the right when _chatOpen.
                   // Gated on an active room; collapsed when leaving.
@@ -5381,7 +5544,13 @@ class _ScreenRemotePlayer implements TvRemotePlayer {
       'qualitySelection': st.qualities.isNotEmpty,
       'sources': [
         for (final (i, src) in st.sources.indexed)
-          {'index': i, 'label': src.label ?? 'Source ${i + 1}'},
+          {
+            'index': i,
+            'label': src.label ?? 'Source ${i + 1}',
+            // Optional extras: older phones ignore them.
+            'selected': st.active != null && src.url == st.active!.url,
+            if (src.kind != AudioKind.unknown) 'kind': src.kind.name,
+          },
       ],
       'tracks': [
         for (final (i, t) in audio.indexed)

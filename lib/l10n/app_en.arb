@@ -47,6 +47,10 @@
 	"more": "More",
 	"info": "Info",
 	"filter": "Filter",
+	"bookmarked": "Bookmarked",
+	"bookmarkChapter": "Bookmark chapter",
+	"removeChapterBookmark": "Remove chapter bookmark",
+	"noBookmarkedChapters": "No bookmarked chapters",
 	"connect": "Connect",
 	"disconnect": "Disconnect",
 	"signIn": "Sign in",
@@ -449,6 +453,7 @@
 	"copyUPIID": "Copy UPI ID",
 	"readingMode": "Reading mode",
 	"fit": "Fit",
+	"paperPageTurn": "Paper turn (single-page only)",
 	"background": "Background",
 	"colourFilter": "Colour filter",
 	"orientationLock": "Orientation lock",
@@ -672,6 +677,12 @@
 	"someSourcesDonTProvideGenres": "some sources don't provide genres",
 	"searchInSources": "Search in sources",
 	"turnAllOff": "Turn all off",
+	"turnedOn": "Turned on",
+	"moreSources": "More sources",
+	"findASource": "Find a source",
+	"infoAndSearch": "Info & search",
+	"sourcesOnCount": "Pick where search looks · {on} of {total} on",
+	"@sourcesOnCount": {"placeholders": {"on": {"type": "int"}, "total": {"type": "int"}}},
 	"extensionsUpdated": "Extensions updated",
 	"incognito": "Incognito",
 	"reconnectToSync": "Reconnect to sync",
@@ -3342,5 +3353,27 @@
 				"type": "int"
 			}
 		}
-	}
+	},
+	"bufferSectionPrefetch": "Prefetch & pre-caching",
+	"cacheNextEpisodeEarly": "Cache next episode early",
+	"cacheNextEpisodeEarlyDescription": "Get the next episode ready near the end of this one so it starts faster. Uses a little data.",
+	"nextUpHeader": "UP NEXT · {seconds}s",
+	"@nextUpHeader": {
+		"placeholders": {
+			"seconds": {
+				"type": "int"
+			}
+		}
+	},
+	"nextUpEpisodePrefix": "Ep {number}",
+	"@nextUpEpisodePrefix": {
+		"placeholders": {
+			"number": {
+				"type": "String"
+			}
+		}
+	},
+	"nextEpisodeCountdown": "Next Episode countdown",
+	"showNextEpisodePopup": "Show Next Episode popup",
+	"showNextEpisodePopupDescription": "Show a countdown card near the end of an episode, before the next one starts. Needs autoplay next."
 }

@@ -25,7 +25,8 @@ class _TvDetailBackdrop extends StatefulWidget {
     required this.banner,
     required this.cover,
     required this.headers,
-    required this.scroll,
+    this.scroll,
+    this.edgeFades = true,
   });
 
   /// The title, used to look up its TMDB backdrop.
@@ -40,8 +41,14 @@ class _TvDetailBackdrop extends StatefulWidget {
   /// HTTP headers the source's images need.
   final Map<String, String>? headers;
 
-  /// The page scroll; the art darkens as it moves down.
-  final ScrollController scroll;
+  /// The page scroll; the art darkens as it moves down. Null for a page
+  /// that keeps the art at one shade, like the TV person page.
+  final ScrollController? scroll;
+
+  /// Whether the art fades to the page colour on the left and at the bottom.
+  /// False leaves it over the whole screen, for a page that dims it evenly
+  /// itself, like the TV person page.
+  final bool edgeFades;
 
   @override
   State<_TvDetailBackdrop> createState() => _TvDetailBackdropState();
@@ -121,41 +128,42 @@ class _TvDetailBackdropState extends State<_TvDetailBackdrop> {
               if (mounted && _under != null) setState(() => _under = null);
             },
           ),
-        DecoratedBox(
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.centerLeft,
-              end: Alignment.centerRight,
-              colors: [
-                bg.withValues(alpha: 0.96),
-                bg.withValues(alpha: 0.72),
-                bg.withValues(alpha: 0),
-              ],
-              stops: const [0, 0.38, 0.72],
+        if (widget.edgeFades) ...[
+          DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.centerLeft,
+                end: Alignment.centerRight,
+                colors: [
+                  bg.withValues(alpha: 0.96),
+                  bg.withValues(alpha: 0.72),
+                  bg.withValues(alpha: 0),
+                ],
+                stops: const [0, 0.38, 0.72],
+              ),
             ),
           ),
-        ),
-        DecoratedBox(
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.bottomCenter,
-              end: Alignment.topCenter,
-              colors: [bg, bg.withValues(alpha: 0)],
-              stops: const [0, 0.5],
+          DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.bottomCenter,
+                end: Alignment.topCenter,
+                colors: [bg, bg.withValues(alpha: 0)],
+                stops: const [0, 0.5],
+              ),
             ),
           ),
-        ),
+        ],
         // Darkens with scrolling so the rows below the info read clearly.
-        AnimatedBuilder(
-          animation: widget.scroll,
-          builder: (_, _) {
-            final offset = widget.scroll.hasClients
-                ? widget.scroll.offset
-                : 0.0;
-            final t = (offset / (size.height * 0.5)).clamp(0.0, 1.0);
-            return ColoredBox(color: bg.withValues(alpha: 0.72 * t));
-          },
-        ),
+        if (widget.scroll case final scroll?)
+          AnimatedBuilder(
+            animation: scroll,
+            builder: (_, _) {
+              final offset = scroll.hasClients ? scroll.offset : 0.0;
+              final t = (offset / (size.height * 0.5)).clamp(0.0, 1.0);
+              return ColoredBox(color: bg.withValues(alpha: 0.72 * t));
+            },
+          ),
       ],
     );
   }
@@ -1120,6 +1128,7 @@ class _TvDetailInfo extends StatefulWidget {
     required this.scroll,
     required this.synopsis,
     required this.facts,
+    this.onUpOut,
   });
 
   /// The page's scroll, moved in small eased steps while this has focus.
@@ -1133,6 +1142,10 @@ class _TvDetailInfo extends StatefulWidget {
 
   /// Label and value pairs: source, status, year, studio and so on.
   final List<(String, String)> facts;
+
+  /// Up at the section's top: returns true when it moved focus itself (back
+  /// to the card focus came from), false to let the D-pad pick.
+  final bool Function()? onUpOut;
 
   @override
   State<_TvDetailInfo> createState() => _TvDetailInfoState();
@@ -1170,7 +1183,11 @@ class _TvDetailInfoState extends State<_TvDetailInfo> {
       to = (from + _step).clamp(pos.minScrollExtent, pos.maxScrollExtent);
     } else {
       // The section's top is already on screen: hand Up to the rows.
-      if (top >= 40 && _target == null) return KeyEventResult.ignored;
+      if (top >= 40 && _target == null) {
+        return widget.onUpOut?.call() == true
+            ? KeyEventResult.handled
+            : KeyEventResult.ignored;
+      }
       to = (from - _step).clamp(pos.minScrollExtent, pos.maxScrollExtent);
     }
     _target = to;

@@ -88,6 +88,15 @@ object PhonePlayerBridge {
                     val owner = PhonePlayerActivity.active?.takeIf { it.sessionId == session }
                     result.success(owner?.dockCommand(call.method) == true)
                 }
+                // Early start for the next episode (off unless the user turned it on;
+                // Dart only calls this then). Best effort, never an error.
+                "precacheNext" -> {
+                    val url = call.argument<String>("url")
+                    val headers = (call.argument<Map<*, *>>("headers") ?: emptyMap<Any, Any>())
+                        .entries.associate { it.key.toString() to it.value.toString() }
+                    if (!url.isNullOrEmpty()) NextEpisodePrecache.start(activity.applicationContext, url, headers, call.argument<String>("mimeType"))
+                    result.success(true)
+                }
                 "cacheInfo", "clearPlaybackCache" -> Thread({
                     try {
                         val prepared = runCatching {
@@ -366,6 +375,30 @@ object PhonePlayerBridge {
                 PhonePlayerIntent.EXTRA_AUTOPLAY_NEXT,
                 call.argument<Boolean>("autoplayNext") ?: true,
             )
+            i.putExtra(
+                PhonePlayerIntent.EXTRA_SHOW_NEXT_POPUP,
+                call.argument<Boolean>("showNextEpisodePopup") ?: true,
+            )
+            i.putExtra(
+                PhonePlayerIntent.EXTRA_NEXT_COUNTDOWN_SECS,
+                (call.argument<Number>("nextEpisodeCountdownSeconds")?.toInt() ?: 6).coerceIn(3, 30),
+            )
+            call.argument<List<String>>("episodeThumbs")
+                ?.let { i.putExtra(PhonePlayerIntent.EXTRA_EP_THUMBS, it.toTypedArray()) }
+            call.argument<List<Number>>("episodeNumbers")
+                ?.let { nums -> i.putExtra(PhonePlayerIntent.EXTRA_EP_NUMBERS, nums.map { it.toInt() }.toIntArray()) }
+            call.argument<List<String>>("episodeCleanTitles")
+                ?.let { i.putExtra(PhonePlayerIntent.EXTRA_EP_CLEAN_TITLES, it.toTypedArray()) }
+            call.argument<Map<String, Any?>>("nextUpColors")?.let { colors ->
+                val bundle = android.os.Bundle()
+                for ((k, v) in colors) if (v is Number) bundle.putInt(k, v.toInt())
+                i.putExtra(PhonePlayerIntent.EXTRA_NEXT_UP_COLORS, bundle)
+            }
+            call.argument<Map<String, Any?>>("nextUpStrings")?.let { strings ->
+                val bundle = android.os.Bundle()
+                for ((k, v) in strings) if (v is String) bundle.putString(k, v)
+                i.putExtra(PhonePlayerIntent.EXTRA_NEXT_UP_STRINGS, bundle)
+            }
             i.putExtra(PhonePlayerIntent.EXTRA_MEGA_SKIP, call.argument<Boolean>("megaSkip") ?: true)
             i.putExtra(PhonePlayerIntent.EXTRA_MEGA_SKIP_SECONDS,
                 (call.argument<Number>("megaSkipSeconds") ?: 85).toInt().coerceIn(5, 180))

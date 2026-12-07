@@ -1,4 +1,7 @@
 // The TV home's screensaver: full-screen backdrops after a long idle.
+// keyMessageHandler is the only hook that stops a key reaching the focus
+// tree; it stays until RawKeyEvent is removed from Flutter.
+// ignore_for_file: deprecated_member_use
 part of 'home_screen_tv.dart';
 
 /// How long the TV home must sit without a button press before the
@@ -35,19 +38,47 @@ class _TvScreensaverController {
   Timer? _idle;
   Route<void>? _route;
 
+  /// Restarts the countdown when the app comes back to the front. The TV
+  /// player is its own Android screen, so while a show plays Home still looks
+  /// visible to Flutter; without this the countdown ran through the episode
+  /// and the screensaver was waiting the moment the viewer backed out.
+  AppLifecycleListener? _lifecycle;
+
   /// The press that closed the screensaver; its key-up is swallowed too.
   LogicalKeyboardKey? _swallowing;
+
+  /// True when [_onKey] swallowed the key event being delivered right now, so
+  /// [_focusGate] must keep it away from the focused card as well.
+  bool _eatMessage = false;
+
+  /// The focus tree's key handler that [_focusGate] stands in front of.
+  KeyMessageHandler? _focusHandler;
 
   /// Starts watching; call from initState with the home's context.
   void attach(BuildContext context) {
     _context = context;
     HardwareKeyboard.instance.addHandler(_onKey);
+    // A HardwareKeyboard handler returning true does not stop the same event
+    // reaching the focus tree, so the waking OK would still open the focused
+    // card. Gate the focus tree's handler too.
+    final events = ServicesBinding.instance.keyEventManager;
+    _focusHandler = events.keyMessageHandler;
+    events.keyMessageHandler = _focusGate;
+    _lifecycle = AppLifecycleListener(onResume: _restartIdle);
     _restartIdle();
   }
 
   /// Stops watching and closes the screensaver if it is open.
   void detach() {
     HardwareKeyboard.instance.removeHandler(_onKey);
+    final events = ServicesBinding.instance.keyEventManager;
+    if (events.keyMessageHandler == _focusGate) {
+      events.keyMessageHandler = _focusHandler;
+    }
+    _focusHandler = null;
+    _eatMessage = false;
+    _lifecycle?.dispose();
+    _lifecycle = null;
     _idle?.cancel();
     _context = null; // before _close, so it can't start a new countdown
     _close();
@@ -55,9 +86,28 @@ class _TvScreensaverController {
 
   bool get _open => _route != null;
 
+  /// Passes key messages on to the focus tree unless [_onKey] just swallowed
+  /// them, so the press that wakes the screensaver (down, repeats and up)
+  /// never activates or moves the focused card.
+  bool _focusGate(KeyMessage message) {
+    if (_eatMessage) {
+      _eatMessage = false;
+      return true;
+    }
+    return _focusHandler?.call(message) ?? false;
+  }
+
+  /// Runs [_onKeyDecide] and remembers a swallowed event for [_focusGate],
+  /// which sees the same event right after this handler.
+  bool _onKey(KeyEvent event) {
+    final eat = _onKeyDecide(event);
+    if (eat) _eatMessage = true;
+    return eat;
+  }
+
   /// Resets the idle timer on every press. While the screensaver is open,
   /// closes it and swallows that press, key-up included.
-  bool _onKey(KeyEvent event) {
+  bool _onKeyDecide(KeyEvent event) {
     if (_swallowing != null) {
       if (event is KeyUpEvent && event.logicalKey == _swallowing) {
         _swallowing = null;
@@ -87,6 +137,10 @@ class _TvScreensaverController {
   void _maybeOpen() {
     final context = _context;
     if (context == null || !context.mounted || _open) return;
+    // Another screen (the native player) is in front: wait for onResume.
+    if (WidgetsBinding.instance.lifecycleState != AppLifecycleState.resumed) {
+      return;
+    }
     final items = canStart() ? pool() : const <MediaItem>[];
     if (items.isEmpty) {
       _restartIdle();

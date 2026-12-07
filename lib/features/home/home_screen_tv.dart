@@ -246,14 +246,16 @@ class _HomeScreenTvState extends State<HomeScreenTv> {
   }
 
   void _selectHomeCatalogueSource(String sourceId) {
-    if (sourceId == _sourceCatalogueSourceId) return;
+    final mode = sl<ContentModeCubit>().state;
+    if (sourceId == _sourceCatalogueSourceId &&
+        sourceId == HomeCataloguePrefs.sourceIdFor(mode)) {
+      return;
+    }
     setState(() {
       _sourceCatalogueSourceId = sourceId;
       _sourceCatalogueSections = const [];
     });
-    unawaited(
-      HomeCataloguePrefs.setSourceIdFor(sl<ContentModeCubit>().state, sourceId),
-    );
+    unawaited(HomeCataloguePrefs.setSourceIdFor(mode, sourceId));
   }
 
   void _setSourceCatalogueSections(List<HomeSection> sections) {
@@ -526,12 +528,23 @@ class _HomeScreenTvState extends State<HomeScreenTv> {
       }
       return;
     }
+    // The sub/dub the viewer picked for this show, else the Default audio
+    // setting. The history entry only says which version was watched last, so
+    // using it kept a show on sub after Default audio was changed to Dub.
+    final picked = sl.isRegistered<TitlePrefsStore>()
+        ? sl<TitlePrefsStore>().category(e.sourceId, e.showUrl)
+        : null;
+    final category =
+        picked ??
+        (sl.isRegistered<PlaybackPrefs>()
+            ? sl<PlaybackPrefs>().defaultCategory
+            : e.category);
     List<Episode> episodes;
     try {
       debugPrint('[tv-home] _resume · fetching episodes ...');
       episodes = await sl<CatalogueRepository>().episodes(
         e.showUrl,
-        category: e.category,
+        category: category,
         sourceId: e.sourceId,
       );
       debugPrint(
@@ -576,7 +589,7 @@ class _HomeScreenTvState extends State<HomeScreenTv> {
       showTitle: e.showTitle,
       cover: e.cover,
       coverHeaders: e.coverHeaders,
-      category: e.category,
+      category: category,
       malId: e.malId,
       scrobbleTitle: e.malId != null ? e.showTitle : null,
       skipOverlay: true, // source already worked — skip the "Finding…" cover
@@ -993,7 +1006,7 @@ class _HomeScreenTvState extends State<HomeScreenTv> {
     required StreamKind kind,
   }) {
     final focused = _focusedFor(kind.name);
-    return _TvBackdropStage(
+    return TvBackdropStage(
       focused: focused,
       fallback: _firstTitle(sections, history),
       active: active,
@@ -1108,7 +1121,7 @@ class _HomeScreenTvState extends State<HomeScreenTv> {
           mode: contentMode,
           onSourceSelected: (sourceId) {
             _sourceCatalogueSourceId = sourceId;
-            if (HomeCataloguePrefs.sourceIdFor(contentMode) != sourceId) {
+            if (HomeCataloguePrefs.sourceIdFor(contentMode) == null) {
               unawaited(
                 HomeCataloguePrefs.setSourceIdFor(contentMode, sourceId),
               );
@@ -1138,7 +1151,7 @@ class _HomeScreenTvState extends State<HomeScreenTv> {
           )
         : sourceCatalogueContent(mode);
 
-    return _TvBackdropStage(
+    return TvBackdropStage(
       focused: focused,
       fallback: history.isNotEmpty
           ? _historyItem(history.first)
