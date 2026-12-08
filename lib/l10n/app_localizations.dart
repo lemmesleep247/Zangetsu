@@ -10677,6 +10677,48 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Show a countdown card near the end of an episode, before the next one starts. Needs autoplay next.'**
   String get showNextEpisodePopupDescription;
+
+  /// No description provided for @remainingMinutesLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'{minutes}m left'**
+  String remainingMinutesLeft(int minutes);
+
+  /// No description provided for @remainingHoursMinutesLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'{hours}h {minutes}m left'**
+  String remainingHoursMinutesLeft(int hours, int minutes);
+
+  /// No description provided for @remainingHoursLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'{hours}h left'**
+  String remainingHoursLeft(int hours);
+
+  /// No description provided for @continueSeasonEpisode.
+  ///
+  /// In en, this message translates to:
+  /// **'S{season} E{episode}'**
+  String continueSeasonEpisode(int season, String episode);
+
+  /// No description provided for @seekbarStyle.
+  ///
+  /// In en, this message translates to:
+  /// **'Seekbar style'**
+  String get seekbarStyle;
+
+  /// No description provided for @seekbarStyleWavy.
+  ///
+  /// In en, this message translates to:
+  /// **'Wavy'**
+  String get seekbarStyleWavy;
+
+  /// No description provided for @seekbarStyleNormal.
+  ///
+  /// In en, this message translates to:
+  /// **'Normal'**
+  String get seekbarStyleNormal;
 }
 
 class _AppLocalizationsDelegate

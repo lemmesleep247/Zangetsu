@@ -313,6 +313,7 @@ Map<String, dynamic> phonePlayerArgs({
   bool stremioSubtitles = false,
   bool autoPlayerFallback = false,
   bool ambientPlayer = true,
+  String seekbarStyle = PlaybackPrefs.seekbarStyleNormal,
   bool megaSkip = true,
   int megaSkipSeconds = 85,
   String? subtitleFontPath,
@@ -339,6 +340,7 @@ Map<String, dynamic> phonePlayerArgs({
     if (stremioSubtitles) 'stremioSubtitles': true,
     if (autoPlayerFallback) 'autoPlayerFallback': true,
     'ambientPlayer': ambientPlayer,
+    'seekbarStyle': PlaybackPrefs.normalizeSeekbarStyle(seekbarStyle),
     // No url: the Activity opens on its loading screen and asks Dart for the
     // episode over the channel, so the user never waits on a blank route.
     if (source != null) ...{
@@ -820,6 +822,7 @@ class PhoneNativePlayer {
           onEngineFallback != null &&
           prefs.autoPlayerFallback,
       ambientPlayer: prefs.ambientPlayer,
+      seekbarStyle: prefs.seekbarStyle,
       startIndex: startIndex,
       accentColor: AppColors.accent.toARGB32(),
       softwareDecoding: prefs.videoDecoder == 'sw',
@@ -1999,6 +2002,9 @@ class PhoneNativePlayer {
         _syncSimkl(args);
         _pushDiscordPresence(args);
         return null;
+      case 'preheatNext':
+        _prefetchNext((_callArgs(call)?['index'] as num?)?.toInt() ?? -1);
+        return null;
       case 'saveProgress':
         final args = _callArgs(call);
         await _saveProgress(args, flush: args?['periodic'] != true);
@@ -2263,6 +2269,18 @@ class PhoneNativePlayer {
         index + 1 >= _episodes.length ||
         duration <= 0 ||
         position < duration * 0.85) {
+      return;
+    }
+    _prefetchNext(index);
+  }
+
+  /// Resolves the next episode's links ahead of time, once per episode. Runs
+  /// near the end of an episode and when the viewer taps Next.
+  static void _prefetchNext(int index) {
+    if (_peek ||
+        _closed?.isCompleted != false ||
+        index < 0 ||
+        index + 1 >= _episodes.length) {
       return;
     }
     if (!_prefetchedEpisodes.add((index, _category))) return;

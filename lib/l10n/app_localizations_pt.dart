@@ -6181,4 +6181,33 @@ class AppLocalizationsPt extends AppLocalizations {
   @override
   String get showNextEpisodePopupDescription =>
       'Show a countdown card near the end of an episode, before the next one starts. Needs autoplay next.';
+
+  @override
+  String remainingMinutesLeft(int minutes) {
+    return 'faltam ${minutes}m';
+  }
+
+  @override
+  String remainingHoursMinutesLeft(int hours, int minutes) {
+    return 'faltam ${hours}h ${minutes}m';
+  }
+
+  @override
+  String remainingHoursLeft(int hours) {
+    return 'faltam ${hours}h';
+  }
+
+  @override
+  String continueSeasonEpisode(int season, String episode) {
+    return 'T$season E$episode';
+  }
+
+  @override
+  String get seekbarStyle => 'Estilo da barra de progresso';
+
+  @override
+  String get seekbarStyleWavy => 'Ondulado';
+
+  @override
+  String get seekbarStyleNormal => 'Normal';
 }
