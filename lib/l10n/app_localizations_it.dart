@@ -6198,6 +6198,207 @@ class AppLocalizationsIt extends AppLocalizations {
   String get seekbarStyleNormal => 'Normale';
 
   @override
+  String get settingsAccountConnectivity => 'Account e connessioni';
+
+  @override
+  String get settingsContentMedia => 'Contenuti e media';
+
+  @override
+  String get settingsPlaybackPlayer => 'Riproduzione e lettore';
+
+  @override
+  String get settingsPersonalisation => 'Personalizzazione';
+
+  @override
+  String get settingsGeneral => 'Generali';
+
+  @override
+  String get settingsProfiles => 'Profili';
+
+  @override
+  String get settingsAccountName => 'Account Zangetsu';
+
+  @override
+  String get settingsConnectedServices => 'Servizi collegati';
+
+  @override
+  String get settingsTvRemote => 'Telecomando TV';
+
+  @override
+  String get settingsPlayerAppearance => 'Aspetto del lettore';
+
+  @override
+  String get settingsGesturesControls => 'Gesti e controlli';
+
+  @override
+  String get settingsPlayerEngine => 'Motore del lettore';
+
+  @override
+  String get settingsMangaReader => 'Lettore manga';
+
+  @override
+  String get settingsNovelReader => 'Lettore di romanzi';
+
+  @override
+  String get settingsAppearance => 'Aspetto';
+
+  @override
+  String get settingsPosterAppearance => 'Aspetto delle locandine';
+
+  @override
+  String get settingsPrivacyAdvanced => 'Privacy e opzioni avanzate';
+
+  @override
+  String get settingsPerformance => 'Performance';
+
+  @override
+  String get performanceMode => 'Performance mode';
+
+  @override
+  String get performanceModeSubtitle =>
+      'Turns off glass blur, animations and screen transitions so the app runs smoother on slower phones.';
+
+  @override
+  String get performanceModeDialogTitle => 'Turn on Performance mode?';
+
+  @override
+  String get performanceModeDialogBody =>
+      'This makes the app lighter on slower phones.\n\nTurned off:\n• Glass and blur effects (buttons, search, dock)\n• Animations and screen transitions\n• The Liquid dock (the plain dock is used)\n• Trailer autoplay on the detail page\n• Nuvio Larp player style, glass blur, wavy seekbar and the ambient player glow (Classic player is used)\n\nStays the same:\n• All your sources, downloads, history and settings\n• Playback, subtitles and everything else\n\nYour earlier choices are kept and come back when you turn it off.';
+
+  @override
+  String get performanceModeTurnOn => 'Turn on';
+
+  @override
+  String get settingsAutoSkip => 'Salto automatico';
+
+  @override
+  String get settingsEpisodeTransitions => 'Transizioni tra episodi';
+
+  @override
+  String get settingsContentWarnings => 'Avvisi sui contenuti';
+
+  @override
+  String get settingsNetwork => 'Rete';
+
+  @override
+  String get settingsDiagnostics => 'Diagnostica';
+
+  @override
+  String get settingsSourcePriority => 'Priorità delle fonti';
+
+  @override
+  String get settingsAppFace => 'Icona, schermata iniziale e banner';
+
+  @override
+  String get settingsBackgroundColour => 'Colore dello sfondo';
+
+  @override
+  String get settingsAdaptiveColour => 'Colore adattivo';
+
+  @override
+  String get settingsTitleArtwork => 'Logo del titolo';
+
+  @override
+  String get settingsAppFont => 'Carattere dell’app';
+
+  @override
+  String get settingsReverseEpisodes => 'Episodi più recenti per primi';
+
+  @override
+  String get settingsManageDownloads => 'Gestisci download';
+
+  @override
+  String get settingsManageSources => 'Gestisci fonti';
+
+  @override
+  String get settingsSignInToSync => 'Accedi per sincronizzare';
+
+  @override
+  String get settingsProfileCurrent => 'Profilo attuale';
+
+  @override
+  String get settingsSearchKeywords => 'preferenze opzioni configura';
+
+  @override
+  String get settingsPreview => 'Anteprima';
+
+  @override
+  String get settingsPosterShape => 'Forma delle locandine';
+
+  @override
+  String get settingsPortraitSize => 'Dimensione delle schede verticali';
+
+  @override
+  String get settingsLandscapeSize => 'Dimensione delle schede orizzontali';
+
+  @override
+  String get settingsTitlePlacement => 'Posizione del titolo';
+
+  @override
+  String get settingsInsideImage => 'Dentro l’immagine';
+
+  @override
+  String get settingsBelowImage => 'Sotto l’immagine';
+
+  @override
+  String get settingsPosterLabels => 'Etichette delle locandine';
+
+  @override
+  String get settingsPosterAudioLabel => 'Etichetta sottotitoli e doppiaggio';
+
+  @override
+  String get settingsPosterAdultLabel => 'Classificazione 18+';
+
+  @override
+  String get settingsPosterProgress => 'Avanzamento della visione';
+
+  @override
+  String get settingsHomeBanner => 'Banner della Home';
+
+  @override
+  String get settingsNavigationStyle => 'Stile di navigazione';
+
+  @override
+  String get settingsGlassQuality => 'Qualità dell’effetto vetro';
+
+  @override
+  String get settingsGlassBlur => 'Sfoca lo sfondo';
+
+  @override
+  String get settingsNavVisibility => 'Opacità della barra di navigazione';
+
+  @override
+  String get settingsGlassTint => 'Tinta del vetro';
+
+  @override
+  String get settingsSourceLimit => 'Fonti da provare';
+
+  @override
+  String get settingsUnpinSources => 'Sblocca tutte le fonti';
+
+  @override
+  String get settingsWatchTracking => 'Monitoraggio della visione';
+
+  @override
+  String get settingsContentWarningsDescription =>
+      'Mostra gli avvisi disponibili all’inizio di un film o di un episodio.';
+
+  @override
+  String get settingsCreateBackup => 'Crea un backup';
+
+  @override
+  String get settingsRestoreBackup => 'Ripristina un backup';
+
+  @override
+  String get settingsProfileAskOnLaunch => 'Chiedi all’avvio';
+
+  @override
+  String get settingsAddProfile => 'Aggiungi profilo';
+
+  @override
+  String get settingsEditProfile => 'Modifica profilo';
+
+  @override
   String get nuvioPluginsTitle => 'Nuvio Plugins';
 
   @override
@@ -6445,4 +6646,35 @@ class AppLocalizationsIt extends AppLocalizations {
   @override
   String get nuvioTvPlaybackHint =>
       'In Nuvio Plugins, prova un altro estrattore o verifica che il repository sia aggiornato.';
+
+  @override
+  String get sectionPlayerAppearance => 'Aspetto del lettore';
+
+  @override
+  String get playerUiStyle => 'Interfaccia del lettore';
+
+  @override
+  String get playerUiClassic => 'Classica';
+
+  @override
+  String get playerUiGlassDock => 'Nuvio Larp';
+
+  @override
+  String get playerGlassBlur => 'Sfocatura del vetro';
+
+  @override
+  String get playerGlassBlurHelp => 'Si applica a Nuvio Larp.';
+
+  @override
+  String get playerGlassLive => 'Dal vivo';
+
+  @override
+  String playerGlassEndsAt(String time) {
+    return 'Termina alle $time';
+  }
+
+  @override
+  String playerGlassEpisode(String episode) {
+    return 'E$episode';
+  }
 }

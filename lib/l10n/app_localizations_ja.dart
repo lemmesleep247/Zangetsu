@@ -6065,6 +6065,207 @@ class AppLocalizationsJa extends AppLocalizations {
   String get seekbarStyleNormal => '標準';
 
   @override
+  String get settingsAccountConnectivity => 'アカウントと接続';
+
+  @override
+  String get settingsContentMedia => 'コンテンツとメディア';
+
+  @override
+  String get settingsPlaybackPlayer => '再生とプレーヤー';
+
+  @override
+  String get settingsPersonalisation => 'カスタマイズ';
+
+  @override
+  String get settingsGeneral => '一般';
+
+  @override
+  String get settingsProfiles => 'プロフィール';
+
+  @override
+  String get settingsAccountName => 'Zangetsu アカウント';
+
+  @override
+  String get settingsConnectedServices => '連携サービス';
+
+  @override
+  String get settingsTvRemote => 'テレビリモコン';
+
+  @override
+  String get settingsPlayerAppearance => 'プレーヤーの外観';
+
+  @override
+  String get settingsGesturesControls => 'ジェスチャーと操作';
+
+  @override
+  String get settingsPlayerEngine => '再生エンジン';
+
+  @override
+  String get settingsMangaReader => 'マンガリーダー';
+
+  @override
+  String get settingsNovelReader => '小説リーダー';
+
+  @override
+  String get settingsAppearance => '外観';
+
+  @override
+  String get settingsPosterAppearance => 'ポスターの外観';
+
+  @override
+  String get settingsPrivacyAdvanced => 'プライバシーと詳細設定';
+
+  @override
+  String get settingsPerformance => 'Performance';
+
+  @override
+  String get performanceMode => 'Performance mode';
+
+  @override
+  String get performanceModeSubtitle =>
+      'Turns off glass blur, animations and screen transitions so the app runs smoother on slower phones.';
+
+  @override
+  String get performanceModeDialogTitle => 'Turn on Performance mode?';
+
+  @override
+  String get performanceModeDialogBody =>
+      'This makes the app lighter on slower phones.\n\nTurned off:\n• Glass and blur effects (buttons, search, dock)\n• Animations and screen transitions\n• The Liquid dock (the plain dock is used)\n• Trailer autoplay on the detail page\n• Nuvio Larp player style, glass blur, wavy seekbar and the ambient player glow (Classic player is used)\n\nStays the same:\n• All your sources, downloads, history and settings\n• Playback, subtitles and everything else\n\nYour earlier choices are kept and come back when you turn it off.';
+
+  @override
+  String get performanceModeTurnOn => 'Turn on';
+
+  @override
+  String get settingsAutoSkip => '自動スキップ';
+
+  @override
+  String get settingsEpisodeTransitions => 'エピソードの切り替え';
+
+  @override
+  String get settingsContentWarnings => 'コンテンツの注意事項';
+
+  @override
+  String get settingsNetwork => 'ネットワーク';
+
+  @override
+  String get settingsDiagnostics => '診断';
+
+  @override
+  String get settingsSourcePriority => 'ソースの優先順位';
+
+  @override
+  String get settingsAppFace => 'アイコン・起動画面・バナー';
+
+  @override
+  String get settingsBackgroundColour => '背景色';
+
+  @override
+  String get settingsAdaptiveColour => '自動配色';
+
+  @override
+  String get settingsTitleArtwork => 'タイトルロゴ';
+
+  @override
+  String get settingsAppFont => 'アプリのフォント';
+
+  @override
+  String get settingsReverseEpisodes => '最新のエピソードを先に表示';
+
+  @override
+  String get settingsManageDownloads => 'ダウンロードを管理';
+
+  @override
+  String get settingsManageSources => 'ソースを管理';
+
+  @override
+  String get settingsSignInToSync => '同期するにはログイン';
+
+  @override
+  String get settingsProfileCurrent => '現在のプロフィール';
+
+  @override
+  String get settingsSearchKeywords => '設定 オプション 環境設定';
+
+  @override
+  String get settingsPreview => 'プレビュー';
+
+  @override
+  String get settingsPosterShape => 'ポスターの形';
+
+  @override
+  String get settingsPortraitSize => '縦長カードのサイズ';
+
+  @override
+  String get settingsLandscapeSize => '横長カードのサイズ';
+
+  @override
+  String get settingsTitlePlacement => 'タイトルの位置';
+
+  @override
+  String get settingsInsideImage => '画像の内側';
+
+  @override
+  String get settingsBelowImage => '画像の下';
+
+  @override
+  String get settingsPosterLabels => 'ポスターのラベル';
+
+  @override
+  String get settingsPosterAudioLabel => '字幕・吹替ラベル';
+
+  @override
+  String get settingsPosterAdultLabel => '18歳以上の表示';
+
+  @override
+  String get settingsPosterProgress => '視聴の進み具合';
+
+  @override
+  String get settingsHomeBanner => 'ホームバナー';
+
+  @override
+  String get settingsNavigationStyle => 'ナビゲーションのスタイル';
+
+  @override
+  String get settingsGlassQuality => 'ガラス効果の品質';
+
+  @override
+  String get settingsGlassBlur => '背景をぼかす';
+
+  @override
+  String get settingsNavVisibility => 'ナビゲーションバーの不透明度';
+
+  @override
+  String get settingsGlassTint => 'ガラスの色合い';
+
+  @override
+  String get settingsSourceLimit => '試すソース';
+
+  @override
+  String get settingsUnpinSources => 'すべてのソースの固定を解除';
+
+  @override
+  String get settingsWatchTracking => '視聴履歴の連携';
+
+  @override
+  String get settingsContentWarningsDescription =>
+      '映画やエピソードの開始時に利用可能な注意事項を表示します。';
+
+  @override
+  String get settingsCreateBackup => 'バックアップを作成';
+
+  @override
+  String get settingsRestoreBackup => 'バックアップを復元';
+
+  @override
+  String get settingsProfileAskOnLaunch => '起動時に確認';
+
+  @override
+  String get settingsAddProfile => 'プロフィールを追加';
+
+  @override
+  String get settingsEditProfile => 'プロフィールを編集';
+
+  @override
   String get nuvioPluginsTitle => 'Nuvio Plugins';
 
   @override
@@ -6307,4 +6508,35 @@ class AppLocalizationsJa extends AppLocalizations {
   @override
   String get nuvioTvPlaybackHint =>
       'Nuvio Plugins で別のスクレイパーを試すか、リポジトリが最新か確認してください。';
+
+  @override
+  String get sectionPlayerAppearance => 'プレーヤーの外観';
+
+  @override
+  String get playerUiStyle => 'プレーヤーの表示';
+
+  @override
+  String get playerUiClassic => 'クラシック';
+
+  @override
+  String get playerUiGlassDock => 'Nuvio Larp';
+
+  @override
+  String get playerGlassBlur => 'ガラスのぼかし';
+
+  @override
+  String get playerGlassBlurHelp => 'Nuvio Larp に適用されます。';
+
+  @override
+  String get playerGlassLive => 'ライブ';
+
+  @override
+  String playerGlassEndsAt(String time) {
+    return '終了時刻 $time';
+  }
+
+  @override
+  String playerGlassEpisode(String episode) {
+    return '第$episode話';
+  }
 }

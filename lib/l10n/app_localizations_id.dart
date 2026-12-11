@@ -6185,6 +6185,207 @@ class AppLocalizationsId extends AppLocalizations {
   String get seekbarStyleNormal => 'Normal';
 
   @override
+  String get settingsAccountConnectivity => 'Akun & konektivitas';
+
+  @override
+  String get settingsContentMedia => 'Konten & media';
+
+  @override
+  String get settingsPlaybackPlayer => 'Pemutaran & pemutar';
+
+  @override
+  String get settingsPersonalisation => 'Personalisasi';
+
+  @override
+  String get settingsGeneral => 'Umum';
+
+  @override
+  String get settingsProfiles => 'Profil';
+
+  @override
+  String get settingsAccountName => 'Akun Zangetsu';
+
+  @override
+  String get settingsConnectedServices => 'Layanan terhubung';
+
+  @override
+  String get settingsTvRemote => 'Remote TV';
+
+  @override
+  String get settingsPlayerAppearance => 'Tampilan pemutar';
+
+  @override
+  String get settingsGesturesControls => 'Gestur & kontrol';
+
+  @override
+  String get settingsPlayerEngine => 'Mesin pemutar';
+
+  @override
+  String get settingsMangaReader => 'Pembaca manga';
+
+  @override
+  String get settingsNovelReader => 'Pembaca novel';
+
+  @override
+  String get settingsAppearance => 'Tampilan';
+
+  @override
+  String get settingsPosterAppearance => 'Tampilan poster';
+
+  @override
+  String get settingsPrivacyAdvanced => 'Privasi & lanjutan';
+
+  @override
+  String get settingsPerformance => 'Performance';
+
+  @override
+  String get performanceMode => 'Performance mode';
+
+  @override
+  String get performanceModeSubtitle =>
+      'Turns off glass blur, animations and screen transitions so the app runs smoother on slower phones.';
+
+  @override
+  String get performanceModeDialogTitle => 'Turn on Performance mode?';
+
+  @override
+  String get performanceModeDialogBody =>
+      'This makes the app lighter on slower phones.\n\nTurned off:\n• Glass and blur effects (buttons, search, dock)\n• Animations and screen transitions\n• The Liquid dock (the plain dock is used)\n• Trailer autoplay on the detail page\n• Nuvio Larp player style, glass blur, wavy seekbar and the ambient player glow (Classic player is used)\n\nStays the same:\n• All your sources, downloads, history and settings\n• Playback, subtitles and everything else\n\nYour earlier choices are kept and come back when you turn it off.';
+
+  @override
+  String get performanceModeTurnOn => 'Turn on';
+
+  @override
+  String get settingsAutoSkip => 'Lewati otomatis';
+
+  @override
+  String get settingsEpisodeTransitions => 'Transisi episode';
+
+  @override
+  String get settingsContentWarnings => 'Peringatan konten';
+
+  @override
+  String get settingsNetwork => 'Jaringan';
+
+  @override
+  String get settingsDiagnostics => 'Diagnostik';
+
+  @override
+  String get settingsSourcePriority => 'Prioritas sumber';
+
+  @override
+  String get settingsAppFace => 'Ikon, layar pembuka & banner';
+
+  @override
+  String get settingsBackgroundColour => 'Warna latar';
+
+  @override
+  String get settingsAdaptiveColour => 'Warna adaptif';
+
+  @override
+  String get settingsTitleArtwork => 'Logo judul';
+
+  @override
+  String get settingsAppFont => 'Font aplikasi';
+
+  @override
+  String get settingsReverseEpisodes => 'Episode terbaru dahulu';
+
+  @override
+  String get settingsManageDownloads => 'Kelola unduhan';
+
+  @override
+  String get settingsManageSources => 'Kelola sumber';
+
+  @override
+  String get settingsSignInToSync => 'Masuk untuk menyinkronkan';
+
+  @override
+  String get settingsProfileCurrent => 'Profil saat ini';
+
+  @override
+  String get settingsSearchKeywords => 'preferensi opsi pengaturan';
+
+  @override
+  String get settingsPreview => 'Pratinjau';
+
+  @override
+  String get settingsPosterShape => 'Bentuk poster';
+
+  @override
+  String get settingsPortraitSize => 'Ukuran kartu potret';
+
+  @override
+  String get settingsLandscapeSize => 'Ukuran kartu lanskap';
+
+  @override
+  String get settingsTitlePlacement => 'Posisi judul';
+
+  @override
+  String get settingsInsideImage => 'Di dalam gambar';
+
+  @override
+  String get settingsBelowImage => 'Di bawah gambar';
+
+  @override
+  String get settingsPosterLabels => 'Label poster';
+
+  @override
+  String get settingsPosterAudioLabel => 'Label subtitel dan sulih suara';
+
+  @override
+  String get settingsPosterAdultLabel => 'Rating 18+';
+
+  @override
+  String get settingsPosterProgress => 'Progres menonton';
+
+  @override
+  String get settingsHomeBanner => 'Banner Beranda';
+
+  @override
+  String get settingsNavigationStyle => 'Gaya navigasi';
+
+  @override
+  String get settingsGlassQuality => 'Kualitas efek kaca';
+
+  @override
+  String get settingsGlassBlur => 'Kaburkan latar';
+
+  @override
+  String get settingsNavVisibility => 'Opasitas bilah navigasi';
+
+  @override
+  String get settingsGlassTint => 'Warna kaca';
+
+  @override
+  String get settingsSourceLimit => 'Sumber yang akan dicoba';
+
+  @override
+  String get settingsUnpinSources => 'Lepas sematan semua sumber';
+
+  @override
+  String get settingsWatchTracking => 'Pelacakan tontonan';
+
+  @override
+  String get settingsContentWarningsDescription =>
+      'Tampilkan peringatan konten yang tersedia saat film atau episode dimulai.';
+
+  @override
+  String get settingsCreateBackup => 'Buat cadangan';
+
+  @override
+  String get settingsRestoreBackup => 'Pulihkan cadangan';
+
+  @override
+  String get settingsProfileAskOnLaunch => 'Tanya saat dibuka';
+
+  @override
+  String get settingsAddProfile => 'Tambah profil';
+
+  @override
+  String get settingsEditProfile => 'Edit profil';
+
+  @override
   String get nuvioPluginsTitle => 'Nuvio Plugins';
 
   @override
@@ -6431,4 +6632,35 @@ class AppLocalizationsId extends AppLocalizations {
   @override
   String get nuvioTvPlaybackHint =>
       'Di Nuvio Plugins, coba pengikis lain atau periksa apakah repositori sudah diperbarui.';
+
+  @override
+  String get sectionPlayerAppearance => 'Tampilan pemutar';
+
+  @override
+  String get playerUiStyle => 'Antarmuka pemutar';
+
+  @override
+  String get playerUiClassic => 'Klasik';
+
+  @override
+  String get playerUiGlassDock => 'Nuvio Larp';
+
+  @override
+  String get playerGlassBlur => 'Buram kaca';
+
+  @override
+  String get playerGlassBlurHelp => 'Berlaku untuk Nuvio Larp.';
+
+  @override
+  String get playerGlassLive => 'Langsung';
+
+  @override
+  String playerGlassEndsAt(String time) {
+    return 'Berakhir pukul $time';
+  }
+
+  @override
+  String playerGlassEpisode(String episode) {
+    return 'E$episode';
+  }
 }
