@@ -11578,6 +11578,18 @@ abstract class AppLocalizations {
   /// **'Glass blur'**
   String get playerGlassBlur;
 
+  /// No description provided for @playerRespectNotch.
+  ///
+  /// In en, this message translates to:
+  /// **'Respect display cutout'**
+  String get playerRespectNotch;
+
+  /// No description provided for @playerRespectNotchHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep player controls clear of the camera notch in landscape'**
+  String get playerRespectNotchHelp;
+
   /// No description provided for @playerGlassBlurHelp.
   ///
   /// In en, this message translates to:
@@ -11601,6 +11613,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'E{episode}'**
   String playerGlassEpisode(String episode);
+
+  /// No description provided for @downloadLiveUpdates.
+  ///
+  /// In en, this message translates to:
+  /// **'Live download updates'**
+  String get downloadLiveUpdates;
+
+  /// No description provided for @downloadLiveUpdatesSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Show active download progress on supported Android system surfaces.'**
+  String get downloadLiveUpdatesSubtitle;
+
+  /// No description provided for @downloadLiveUpdatesSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'System Live Update settings'**
+  String get downloadLiveUpdatesSettings;
 }
 
 class _AppLocalizationsDelegate

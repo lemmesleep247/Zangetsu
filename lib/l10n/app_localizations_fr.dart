@@ -6675,6 +6675,13 @@ class AppLocalizationsFr extends AppLocalizations {
   String get playerGlassBlur => 'Flou du verre';
 
   @override
+  String get playerRespectNotch => 'Respecter la découpe de l’écran';
+
+  @override
+  String get playerRespectNotchHelp =>
+      'Éloigner les commandes du lecteur de l’encoche de la caméra en mode paysage';
+
+  @override
   String get playerGlassBlurHelp => 'S’applique à Nuvio Larp.';
 
   @override
@@ -6689,4 +6696,16 @@ class AppLocalizationsFr extends AppLocalizations {
   String playerGlassEpisode(String episode) {
     return 'É$episode';
   }
+
+  @override
+  String get downloadLiveUpdates =>
+      'Mises à jour en direct des téléchargements';
+
+  @override
+  String get downloadLiveUpdatesSubtitle =>
+      'Affiche la progression des téléchargements actifs sur les surfaces système Android compatibles.';
+
+  @override
+  String get downloadLiveUpdatesSettings =>
+      'Paramètres système des mises à jour en direct';
 }

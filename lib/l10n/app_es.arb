@@ -3012,8 +3012,13 @@
 	"playerUiClassic": "Clásica",
 	"playerUiGlassDock": "Nuvio Larp",
 	"playerGlassBlur": "Desenfoque del cristal",
+	"playerRespectNotch": "Respetar el recorte de pantalla",
+	"playerRespectNotchHelp": "Mantén los controles del reproductor alejados de la muesca de la cámara en horizontal",
 	"playerGlassBlurHelp": "Se aplica a Nuvio Larp.",
 	"playerGlassLive": "En vivo",
 	"playerGlassEndsAt": "Termina a las {time}",
-	"playerGlassEpisode": "E{episode}"
+	"playerGlassEpisode": "E{episode}",
+	"downloadLiveUpdates": "Actualizaciones de descargas en vivo",
+	"downloadLiveUpdatesSubtitle": "Muestra el progreso de las descargas activas en las superficies del sistema Android compatibles.",
+	"downloadLiveUpdatesSettings": "Ajustes de actualizaciones en vivo del sistema"
 }

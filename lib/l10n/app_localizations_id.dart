@@ -6649,6 +6649,13 @@ class AppLocalizationsId extends AppLocalizations {
   String get playerGlassBlur => 'Buram kaca';
 
   @override
+  String get playerRespectNotch => 'Hindari takik layar';
+
+  @override
+  String get playerRespectNotchHelp =>
+      'Jauhkan kontrol pemutar dari takik kamera dalam orientasi lanskap';
+
+  @override
   String get playerGlassBlurHelp => 'Berlaku untuk Nuvio Larp.';
 
   @override
@@ -6663,4 +6670,15 @@ class AppLocalizationsId extends AppLocalizations {
   String playerGlassEpisode(String episode) {
     return 'E$episode';
   }
+
+  @override
+  String get downloadLiveUpdates => 'Pembaruan unduhan langsung';
+
+  @override
+  String get downloadLiveUpdatesSubtitle =>
+      'Tampilkan progres unduhan aktif di tampilan sistem Android yang didukung.';
+
+  @override
+  String get downloadLiveUpdatesSettings =>
+      'Pengaturan Pembaruan Langsung sistem';
 }

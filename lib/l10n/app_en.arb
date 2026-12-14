@@ -3615,6 +3615,8 @@
 	"playerUiClassic": "Classic",
 	"playerUiGlassDock": "Nuvio Larp",
 	"playerGlassBlur": "Glass blur",
+	"playerRespectNotch": "Respect display cutout",
+	"playerRespectNotchHelp": "Keep player controls clear of the camera notch in landscape",
 	"playerGlassBlurHelp": "Applies to Nuvio Larp.",
 	"playerGlassLive": "Live",
 	"playerGlassEndsAt": "Ends at {time}",
@@ -3632,5 +3634,8 @@
 				"type": "String"
 			}
 		}
-	}
+	},
+	"downloadLiveUpdates": "Live download updates",
+	"downloadLiveUpdatesSubtitle": "Show active download progress on supported Android system surfaces.",
+	"downloadLiveUpdatesSettings": "System Live Update settings"
 }

@@ -3163,8 +3163,13 @@
 	"playerUiClassic": "Klasik",
 	"playerUiGlassDock": "Nuvio Larp",
 	"playerGlassBlur": "Cam bulanıklığı",
+	"playerRespectNotch": "Ekran çentiğini dikkate al",
+	"playerRespectNotchHelp": "Yatay modda oynatıcı kontrollerini kamera çentiğinden uzak tut",
 	"playerGlassBlurHelp": "Nuvio Larp için geçerlidir.",
 	"playerGlassLive": "Canlı",
 	"playerGlassEndsAt": "Bitiş saati {time}",
-	"playerGlassEpisode": "B{episode}"
+	"playerGlassEpisode": "B{episode}",
+	"downloadLiveUpdates": "Canlı indirme güncellemeleri",
+	"downloadLiveUpdatesSubtitle": "Etkin indirmelerin ilerlemesini desteklenen Android sistem alanlarında gösterir.",
+	"downloadLiveUpdatesSettings": "Sistem Canlı Güncelleme ayarları"
 }

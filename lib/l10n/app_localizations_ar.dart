@@ -6709,6 +6709,13 @@ class AppLocalizationsAr extends AppLocalizations {
   String get playerGlassBlur => 'تمويه الزجاج';
 
   @override
+  String get playerRespectNotch => 'مراعاة فتحة الشاشة';
+
+  @override
+  String get playerRespectNotchHelp =>
+      'إبعاد عناصر التحكم في المشغّل عن فتحة الكاميرا في الوضع الأفقي';
+
+  @override
   String get playerGlassBlurHelp => 'ينطبق على Nuvio Larp.';
 
   @override
@@ -6723,4 +6730,14 @@ class AppLocalizationsAr extends AppLocalizations {
   String playerGlassEpisode(String episode) {
     return 'الحلقة $episode';
   }
+
+  @override
+  String get downloadLiveUpdates => 'تحديثات التنزيل المباشرة';
+
+  @override
+  String get downloadLiveUpdatesSubtitle =>
+      'اعرض تقدّم التنزيلات النشطة على واجهات نظام Android المدعومة.';
+
+  @override
+  String get downloadLiveUpdatesSettings => 'إعدادات التحديثات المباشرة للنظام';
 }

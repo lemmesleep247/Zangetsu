@@ -347,6 +347,11 @@ final settingsLeaves = <SettingsLeaf>[
   ),
   SettingsLeaf(
     LeafParent.playback,
+    (l) => l.playerRespectNotch,
+    keywords: 'notch cutout camera safe area margins landscape',
+  ),
+  SettingsLeaf(
+    LeafParent.playback,
     (l) => l.ambientPlayer,
     keywords: 'glow portrait',
   ),
@@ -809,7 +814,14 @@ List<_MobileLeafGroup> _mobileLeafGroups(AppLocalizations l) => [
         l.portraitVideoEdgeToEdge,
         'portrait video full width mini player',
       ),
+      (
+        'playerRespectNotch',
+        l.playerRespectNotch,
+        'notch cutout camera safe area margins landscape',
+      ),
       ('ambientPlayer', l.ambientPlayer, 'glow portrait'),
+      ('ambientLandscape', 'Ambient in landscape', 'glow fullscreen'),
+      ('defaultAspect', 'Default aspect ratio', 'fit zoom stretch fill video size'),
       ('orientationLock', l.orientationLock, 'rotate portrait landscape'),
     ],
     'display',

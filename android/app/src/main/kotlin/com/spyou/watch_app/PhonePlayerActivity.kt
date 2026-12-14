@@ -97,7 +97,6 @@ class PhonePlayerActivity : Activity() {
 
     private lateinit var loadingOverlay: View
     private lateinit var loadingBackdrop: android.widget.ImageView
-    private lateinit var loadingTitle: android.widget.TextView
     private lateinit var loadingEpisode: android.widget.TextView
     private lateinit var loadingStatus: android.widget.TextView
     private var loadingSpeed: android.widget.TextView? = null
@@ -107,6 +106,7 @@ class PhonePlayerActivity : Activity() {
     // tiny and bursty — 11 KB/s next to 5 MB/s — so they made a poor monitor.)
     private var lastRxBytes = -1L
     private var lastRxAt = 0L
+    private var speedSeenAt = 0L
     private val speedTick = object : Runnable {
         override fun run() {
             val view = loadingSpeed
@@ -119,8 +119,11 @@ class PhonePlayerActivity : Activity() {
                         view.text = if (perSec >= 1024 * 1024) "%.1f MB/s".format(perSec / (1024 * 1024))
                         else "${(perSec / 1024).toInt()} KB/s"
                         view.visibility = View.VISIBLE
-                    } else {
-                        view.visibility = View.GONE
+                        speedSeenAt = now
+                    } else if (now - speedSeenAt > SPEED_HOLD_MS) {
+                        // Invisible, not gone: the slot stays so nothing shifts. A short
+                        // dip keeps the last value rather than blinking.
+                        view.visibility = View.INVISIBLE
                     }
                 }
                 lastRxBytes = rx
@@ -166,6 +169,7 @@ class PhonePlayerActivity : Activity() {
     private var glassHudReady = false
     private var restoreClassicHud: (() -> Unit)? = null
     private val glassHudActive get() = restoreClassicHud != null
+    private var playerRespectNotch = false
     private var glassSideInset = 0
     private var glassBottomInset = 0
     private val glassHosts = mutableListOf<GlassHostLayout>()
@@ -549,6 +553,7 @@ class PhonePlayerActivity : Activity() {
     private var refreshedForbiddenLinks = false
     private var autoplayNext = true
     private var ambientEnabled = true
+    private var ambientLandscape = false
     private var seekMs = 10_000L
     private var megaSkipEnabled = true
     private var megaSkipSeconds = 85
@@ -609,6 +614,7 @@ class PhonePlayerActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        playerRespectNotch = intent.getBooleanExtra(PhonePlayerIntent.EXTRA_PLAYER_RESPECT_NOTCH, false)
         controlLayout = PhonePlayerControlLayout.fromJson(intent.getStringExtra(PhonePlayerIntent.EXTRA_CONTROLS))
         megaSkipEnabled = intent.getBooleanExtra(PhonePlayerIntent.EXTRA_MEGA_SKIP, true)
         megaSkipSeconds = intent.getIntExtra(PhonePlayerIntent.EXTRA_MEGA_SKIP_SECONDS, 85).coerceIn(5, 180)
@@ -719,7 +725,6 @@ class PhonePlayerActivity : Activity() {
         loading = findViewById(R.id.loading)
         loadingOverlay = findViewById(R.id.loading_overlay)
         loadingBackdrop = findViewById(R.id.loading_backdrop)
-        loadingTitle = findViewById(R.id.loading_title)
         loadingEpisode = findViewById(R.id.loading_episode)
         // The loader carries only the logo / show name + status; the episode line
         // ("Episode 1 · S1 · E1") stays off it. Text is still set, just never shown.
@@ -732,10 +737,11 @@ class PhonePlayerActivity : Activity() {
             loadEpisode(currentIndex)
         }
         findViewById<View>(R.id.btn_loading_back).setOnClickListener { finish() }
-        loadingTitle.text = intent.getStringExtra(PhonePlayerIntent.EXTRA_TITLE) ?: ""
+        findViewById<View>(R.id.loading_mark).contentDescription =
+            intent.getStringExtra(PhonePlayerIntent.EXTRA_TITLE) ?: ""
         loadingEpisode.text = intent.getStringExtra(PhonePlayerIntent.EXTRA_EP_LABEL) ?: ""
         loadingTitlePulse = findViewById(R.id.loading_title_pulse)
-        val loadingLogoUrl = intent.getStringExtra("loadingLogo")
+        fitLoadingMark(loadingOverlay)
         loadingTitlePulse.startPulse()
         val artworkHeaders = PhonePlayerIntent.headersFromArray(
             intent.getStringArrayExtra("loadingArtworkHeaders"),
@@ -744,14 +750,6 @@ class PhonePlayerActivity : Activity() {
             intent.getStringExtra("loadingArtwork"),
             artworkHeaders,
         )
-        val logo = findViewById<android.widget.ImageView>(R.id.loading_logo)
-        logo.loadPlaybackArtwork(loadingLogoUrl) {
-            if (loadingOverlay.visibility != View.VISIBLE || loadingActions.visibility == View.VISIBLE) return@loadPlaybackArtwork
-            logo.contentDescription = loadingTitle.text
-            logo.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
-            logo.visibility = View.VISIBLE
-            loadingTitle.visibility = View.GONE
-        }
         controls = findViewById(R.id.controls)
         // No horizontal cutout inset on the controls, same as the mpv player.
         // The camera sits mid-edge, well clear of the top and bottom bars, and
@@ -797,6 +795,15 @@ class PhonePlayerActivity : Activity() {
         )
         styleNextUpCard()
         ambientEnabled = intent.getBooleanExtra(PhonePlayerIntent.EXTRA_AMBIENT_ENABLED, true)
+        ambientLandscape = intent.getBooleanExtra(PhonePlayerIntent.EXTRA_AMBIENT_LANDSCAPE, false)
+        // Opening aspect: the cycle order here is Fit, Stretch (FILL), Zoom.
+        resizeIndex = when (intent.getStringExtra(PhonePlayerIntent.EXTRA_DEFAULT_ASPECT)) {
+            "stretch" -> 1
+            "zoom" -> 2
+            else -> 0
+        }
+        playerView.resizeMode = intArrayOf(AspectRatioFrameLayout.RESIZE_MODE_FIT,
+            AspectRatioFrameLayout.RESIZE_MODE_FILL, AspectRatioFrameLayout.RESIZE_MODE_ZOOM)[resizeIndex]
         val seekbarStyleExtra = intent.getStringExtra(PhonePlayerIntent.EXTRA_SEEKBAR_STYLE)
         wavySeekbar = seekbarStyleExtra == "wavy"
         seekMs = (intent.getIntExtra(PhonePlayerIntent.EXTRA_SEEK_SECONDS, 10) * 1000L)
@@ -1147,11 +1154,14 @@ class PhonePlayerActivity : Activity() {
         controls.animate().cancel()
         controls.visibility = View.GONE
         loadingOverlay.visibility = View.VISIBLE
-        if (loadingActions.visibility == View.VISIBLE) {
-            loadingTitlePulse.visibility = View.VISIBLE
-            loadingTitlePulse.startPulse()
-        }
+        // Every time the loader shows (first episode, a switch, a retry) the mark
+        // plays from the start; hideLoading() stops it wherever it was.
+        loadingTitlePulse.visibility = View.VISIBLE
+        loadingTitlePulse.startPulse()
         loadingActions.visibility = View.GONE
+        // An error hides the speed line outright; give its slot back so the first
+        // reading after a retry doesn't make the layout jump.
+        loadingSpeed?.visibility = View.INVISIBLE
         setLoadErrorHeading(false)
         loadingStatus.visibility = View.VISIBLE
         loadingEpisode.text = episodeLabel ?: episodeText.text
@@ -2141,7 +2151,9 @@ class PhonePlayerActivity : Activity() {
         val classicPlayTint = btnPlay.imageTintList
         val classicBackScaleType = back.scaleType
         val classicBackTint = back.imageTintList
+        val classicTimeColors = timeText.textColors
         restoreClassicHud = {
+            timeText.setTextColor(classicTimeColors)
             restoreTop()
             restoreTransport()
             restorePlayBox()
@@ -2168,38 +2180,38 @@ class PhonePlayerActivity : Activity() {
         top.removeAllViews()
 
         val dock = LinearLayout(this).apply {
-            layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(48))
+            layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(52))
             gravity = Gravity.CENTER_VERTICAL
-            setPaddingRelative(dp(6), 0, dp(6), 0)
+            setPaddingRelative(dp(10), 0, dp(10), 0)
         }
         if (packageManager.hasSystemFeature(android.content.pm.PackageManager.FEATURE_PICTURE_IN_PICTURE)) {
-            dock.addView(glassButton(R.drawable.phone_player_glass_pip, getString(R.string.phone_player_menu_pip)) {
+            dock.addView(glassButton(R.drawable.phone_player_glass_pip, getString(R.string.phone_player_menu_pip), size = 50) {
                 glassBackdrop.stop()
                 pip.enter(null)
             })
         }
-        dock.addView(glassButton(R.drawable.phone_player_glass_rotate, getString(R.string.phone_player_menu_rotate)) {
+        dock.addView(glassButton(R.drawable.phone_player_glass_rotate, getString(R.string.phone_player_menu_rotate), size = 50) {
             toggleRotation()
         })
         if (castSupported) {
-            dock.addView(glassButton(R.drawable.phone_player_glass_cast, getString(R.string.phone_player_menu_cast)) {
+            dock.addView(glassButton(R.drawable.phone_player_glass_cast, getString(R.string.phone_player_menu_cast), size = 50) {
                 pickCast()
             })
         }
-        dock.addView(glassButton(R.drawable.phone_player_glass_settings, getString(R.string.phone_player_glass_settings)) {
+        dock.addView(glassButton(R.drawable.phone_player_glass_settings, getString(R.string.phone_player_glass_settings), size = 50) {
             showGlassSettings()
         })
-        dock.addView(glassButton(R.drawable.phone_player_glass_lock, getString(R.string.phone_player_lock_controls)) {
+        dock.addView(glassButton(R.drawable.phone_player_glass_lock, getString(R.string.phone_player_lock_controls), size = 50) {
             setControlsLocked(true)
         })
         top.gravity = Gravity.END or Gravity.CENTER_VERTICAL
         top.addView(glassHost(dock))
         back.background = getDrawable(R.drawable.phone_player_icon_ripple)
         back.setImageResource(R.drawable.phone_player_glass_back)
-        styleGlassIcon(back, target = 48, glyph = 22)
-        back.layoutParams = LinearLayout.LayoutParams(dp(48), dp(48))
-        top.addView(glassHost(back), LinearLayout.LayoutParams(dp(48), dp(48)).apply {
-            marginStart = dp(10)
+        styleGlassIcon(back, target = 52, glyph = 22)
+        back.layoutParams = LinearLayout.LayoutParams(dp(52), dp(52))
+        top.addView(glassHost(back), LinearLayout.LayoutParams(dp(52), dp(52)).apply {
+            marginStart = dp(12)
         })
 
         val previous = transport.findViewById<View>(R.id.btn_previous)
@@ -2210,12 +2222,12 @@ class PhonePlayerActivity : Activity() {
         playBox.removeView(btnPlay)
         transport.removeView(playBox)
         btnPlay.background = null
-        styleGlassIcon(btnPlay, target = 60, glyph = 32)
+        styleGlassIcon(btnPlay, target = 70, glyph = 36)
         syncPlayIcon(animate = false)
-        btnPlay.layoutParams = LinearLayout.LayoutParams(dp(60), dp(60))
-        transport.addView(glassHost(btnPlay), playIndex, LinearLayout.LayoutParams(dp(60), dp(60)).apply {
-            marginStart = dp(48)
-            marginEnd = dp(48)
+        btnPlay.layoutParams = LinearLayout.LayoutParams(dp(70), dp(70))
+        transport.addView(glassHost(btnPlay), playIndex, LinearLayout.LayoutParams(dp(70), dp(70)).apply {
+            marginStart = dp(68)
+            marginEnd = dp(68)
         })
         val rewind = glassButton(R.drawable.phone_player_glass_rewind_10,
             glassStrings["rewind"] ?: getString(R.string.phone_player_glass_rewind)) { seekBy(-10_000) }
@@ -2226,7 +2238,7 @@ class PhonePlayerActivity : Activity() {
 
         val header = LinearLayout(this).apply {
             layoutParams = glassRowParams(ViewGroup.LayoutParams.MATCH_PARENT).apply {
-                bottomMargin = dp(4)
+                bottomMargin = dp(10)
             }
             gravity = Gravity.BOTTOM
         }
@@ -2243,7 +2255,7 @@ class PhonePlayerActivity : Activity() {
                 scaleType = android.widget.ImageView.ScaleType.FIT_START
                 contentDescription = titleText.text
             }
-            titleArea.addView(logo, 0, LinearLayout.LayoutParams(dp(180), dp(44)))
+            titleArea.addView(logo, 0, LinearLayout.LayoutParams(dp(200), dp(46)))
             val headers = PhonePlayerIntent.headersFromArray(
                 intent.getStringArrayExtra(PhonePlayerIntent.EXTRA_GLASS_LOGO_HEADERS),
             )
@@ -2253,12 +2265,18 @@ class PhonePlayerActivity : Activity() {
             }
         }
         glassEpisode = glassLabel().apply {
+            textSize = 14.5f
+            typeface = android.graphics.Typeface.DEFAULT
+            setTextColor(0xEBFFFFFF.toInt())
             text = glassEpisodeCaption()
             visibility = if (isMovie || text.isEmpty()) View.GONE else View.VISIBLE
             titleArea.addView(this, glassRowParams().apply { topMargin = dp(4) })
         }
         header.addView(titleArea, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         glassEndsAt = glassLabel().apply {
+            textSize = 13.5f
+            typeface = android.graphics.Typeface.DEFAULT
+            setTextColor(0xD9FFFFFF.toInt())
             visibility = View.GONE
             addOnLayoutChangeListener(glassBottomLayoutListener)
             header.addView(this, glassRowParams().apply { marginStart = dp(12) })
@@ -2272,8 +2290,9 @@ class PhonePlayerActivity : Activity() {
             clipChildren = false
         }
         val actions = LinearLayout(this).apply {
-            layoutParams = glassRowParams()
-            setPaddingRelative(dp(6), 0, dp(6), 0)
+            layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(50))
+            gravity = Gravity.CENTER_VERTICAL
+            setPaddingRelative(dp(10), 0, dp(10), 0)
         }
         glassNext = glassButton(R.drawable.phone_player_glass_next, getString(R.string.phone_player_desc_next)) {
             onNextTapped()
@@ -2297,10 +2316,9 @@ class PhonePlayerActivity : Activity() {
         })
         timeRow.removeView(timeText)
         timeRow.visibility = View.GONE
-        timeText.layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(46))
+        timeText.layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(50))
         timeText.gravity = Gravity.CENTER
-        timeText.setPadding(dp(16), 0, dp(16), 0)
-        val timePill = glassHost(timeText).apply { layoutParams.height = dp(46) }
+        val timePill = glassHost(timeText).apply { layoutParams.height = dp(50) }
         val scroll = object : android.widget.HorizontalScrollView(this) {
             override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
                 val mode = View.MeasureSpec.getMode(widthMeasureSpec)
@@ -2329,9 +2347,9 @@ class PhonePlayerActivity : Activity() {
         row.addView(scroll, glassRowParams())
         row.addView(View(this), LinearLayout.LayoutParams(0, 0, 1f))
         row.addView(timePill)
-        bar.addView(row, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(46)))
+        bar.addView(row, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(50)))
         seek.layoutParams = LinearLayout.LayoutParams(seek.layoutParams as LinearLayout.LayoutParams).apply {
-            bottomMargin = dp(8)
+            bottomMargin = dp(12)
         }
         styleGlassDock()
         ViewCompat.setOnApplyWindowInsetsListener(controls) { _, insets ->
@@ -2344,18 +2362,22 @@ class PhonePlayerActivity : Activity() {
 
     private fun applyGlassInsets(windowInsets: WindowInsetsCompat?) {
         if (resources.configuration.orientation != Configuration.ORIENTATION_LANDSCAPE) return
-        val insets = windowInsets?.getInsets(
-            WindowInsetsCompat.Type.displayCutout() or WindowInsetsCompat.Type.systemBars(),
-        ) ?: Insets.NONE
-        val side = maxOf(insets.left, insets.right) + dp(20)
+        val systemBars = WindowInsetsCompat.Type.systemBars()
+        val mask = if (playerRespectNotch) {
+            systemBars or WindowInsetsCompat.Type.displayCutout()
+        } else {
+            systemBars
+        }
+        val insets = windowInsets?.getInsets(mask) ?: Insets.NONE
+        val side = maxOf(insets.left, insets.right, dp(20))
         glassSideInset = side
-        glassBottomInset = insets.bottom + dp(16)
+        glassBottomInset = insets.bottom + dp(14)
         val top = controls.findViewById<View>(R.id.top_bar)
         val bottom = controls.findViewById<View>(R.id.bottom_bar)
         top.layoutParams = (top.layoutParams as FrameLayout.LayoutParams).apply {
             marginStart = side
             marginEnd = side
-            topMargin = insets.top + dp(14)
+            topMargin = insets.top + dp(12)
         }
         bottom.layoutParams = (bottom.layoutParams as FrameLayout.LayoutParams).apply {
             marginStart = side
@@ -2372,7 +2394,7 @@ class PhonePlayerActivity : Activity() {
             R.string.phone_player_title_quality to { showQualityMenu() },
             R.string.phone_player_menu_display to { showDisplayMenu() },
             R.string.phone_player_menu_decoder to { showDecoderMenu() },
-            (if (ambientEnabled) R.string.phone_player_menu_ambient_on
+            (if (ambientEnabled || ambientLandscape) R.string.phone_player_menu_ambient_on
                 else R.string.phone_player_menu_ambient_off) to { toggleAmbient() },
         )
         PhonePlayerSheet(this)
@@ -2400,21 +2422,21 @@ class PhonePlayerActivity : Activity() {
     }
 
     private fun glassTransportHost(button: android.widget.ImageView): GlassHostLayout {
-        val size = dp(52)
+        val size = dp(60)
         button.layoutParams = LinearLayout.LayoutParams(size, size)
-        styleGlassIcon(button, target = 52, glyph = 28)
+        styleGlassIcon(button, target = 60, glyph = 28)
         return glassHost(button).apply {
             layoutParams = LinearLayout.LayoutParams(size, size)
         }
     }
 
-    private fun glassButton(icon: Int, label: String, action: () -> Unit) =
+    private fun glassButton(icon: Int, label: String, size: Int = 48, action: () -> Unit) =
         android.widget.ImageButton(this).apply {
-            layoutParams = LinearLayout.LayoutParams(dp(46), dp(46))
+            layoutParams = LinearLayout.LayoutParams(dp(size), dp(size))
             setImageResource(icon)
             imageTintList = ColorStateList.valueOf(android.graphics.Color.WHITE)
             background = getDrawable(R.drawable.phone_player_icon_ripple)
-            styleGlassIcon(this, target = 46, glyph = 22)
+            styleGlassIcon(this, target = size, glyph = 22)
             contentDescription = label
             setOnClickListener { bumpControls(); action() }
         }
@@ -2446,8 +2468,9 @@ class PhonePlayerActivity : Activity() {
         timeText.background = null
         timeText.typeface = android.graphics.Typeface.DEFAULT
         timeText.fontFeatureSettings = "tnum"
-        timeText.textSize = 14f
-        timeText.setPadding(dp(16), 0, dp(16), 0)
+        timeText.textSize = 14.5f
+        timeText.setTextColor(0xF2FFFFFF.toInt())
+        timeText.setPadding(dp(20), 0, dp(20), 0)
         seek.setPadding(0, seek.paddingTop, 0, seek.paddingBottom)
         quickActions.visibility = View.GONE
         controls.findViewById<View>(R.id.btn_previous).visibility = View.GONE
@@ -2549,7 +2572,7 @@ class PhonePlayerActivity : Activity() {
 
     internal fun isLandscapeAmbientActive(): Boolean =
         shouldRunLandscapeAmbient(
-            ambientEnabled = ambientEnabled,
+            ambientEnabled = ambientLandscape,
             isLandscape = resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE,
             watchPage = watchPage,
             inPip = isInPictureInPictureMode || inPipMode,
@@ -2572,7 +2595,7 @@ class PhonePlayerActivity : Activity() {
             // Reattach the glow if a previous layout pass flattened it to black;
             // a fresh page starts unfaded. Off (ambientEnabled == false) stays
             // plain black and never (re)starts sampling.
-            val ambient = if (ambientEnabled) ambientLayer else null
+            val ambient = if (ambientEnabled || isLandscapeAmbientActive()) ambientLayer else null
             if (ambient != null) {
                 ambientDrawable?.alpha = 255
                 ambientInfoDrawable?.alpha = 255
@@ -3584,8 +3607,9 @@ class PhonePlayerActivity : Activity() {
                 subtitleForeground,
                 subtitleBackground,
                 android.graphics.Color.TRANSPARENT,
-                // The outline is drawn per word by SubtitleOutline instead.
-                CaptionStyleCompat.EDGE_TYPE_NONE,
+                // Two passes (outline, then fill); SubtitleOutline's word spans
+                // draw their own halo in the first one.
+                CaptionStyleCompat.EDGE_TYPE_OUTLINE,
                 subtitleEdgeColor,
                 subtitleTypeface,
             ))
@@ -4073,10 +4097,21 @@ class PhonePlayerActivity : Activity() {
      * [updateOrientationLayout] already knows how to apply/clear the glow and
      * start/stop sampling, so re-running it is the whole live-apply step. */
     private fun toggleAmbient() {
-        ambientEnabled = !ambientEnabled
-        updateOrientationLayout()
-        bumpControls()
-        PhonePlayerBridge.channel?.invokeMethod("setAmbientPlayer", mapOf("value" to ambientEnabled))
+        val items = arrayOf("Off", "Portrait", "Landscape", "Portrait and landscape")
+        val current = (if (ambientEnabled) 1 else 0) + (if (ambientLandscape) 2 else 0)
+        android.app.AlertDialog.Builder(this, R.style.PhonePlayerDialog)
+            .setTitle("Ambient glow")
+            .setSingleChoiceItems(items, current) { d, which ->
+                ambientEnabled = which and 1 != 0
+                ambientLandscape = which and 2 != 0
+                updateOrientationLayout()
+                bumpControls()
+                val ch = PhonePlayerBridge.channel
+                ch?.invokeMethod("setAmbientPlayer", mapOf("value" to ambientEnabled))
+                ch?.invokeMethod("setAmbientLandscape", mapOf("value" to ambientLandscape))
+                d.dismiss()
+            }
+            .showForPlayer()
     }
 
     private fun cycleDisplayMode() {
@@ -4239,7 +4274,7 @@ class PhonePlayerActivity : Activity() {
             add(R.string.phone_player_menu_decoder, R.drawable.phone_player_display) { showDecoderMenu() }
         }
         add(R.string.phone_player_menu_switch_player, R.drawable.phone_player_sources) { requestManualSwitch() }
-        val ambientLabel = if (ambientEnabled) R.string.phone_player_menu_ambient_on
+        val ambientLabel = if (ambientEnabled || ambientLandscape) R.string.phone_player_menu_ambient_on
             else R.string.phone_player_menu_ambient_off
         add(ambientLabel, R.drawable.phone_player_display) { toggleAmbient() }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {

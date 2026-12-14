@@ -314,6 +314,8 @@ Map<String, dynamic> phonePlayerArgs({
   bool stremioSubtitles = false,
   bool autoPlayerFallback = false,
   bool ambientPlayer = true,
+  bool ambientLandscape = false,
+  String defaultAspect = 'fit',
   String seekbarStyle = PlaybackPrefs.seekbarStyleNormal,
   String playerUiStyle = PlaybackPrefs.playerUiClassic,
   String playerGlassBlur = PlaybackPrefs.playerGlassAuto,
@@ -329,6 +331,7 @@ Map<String, dynamic> phonePlayerArgs({
   String? loadingLogo,
   String playerOrientation = 'landscape',
   bool portraitVideoEdgeToEdge = false,
+  bool playerRespectNotch = false,
   Map<String, List<String>>? controlLayout,
   Map<String, dynamic>? watchData,
   String? showDescription,
@@ -357,6 +360,8 @@ Map<String, dynamic> phonePlayerArgs({
     if (stremioSubtitles) 'stremioSubtitles': true,
     if (autoPlayerFallback) 'autoPlayerFallback': true,
     'ambientPlayer': ambientPlayer,
+    'ambientLandscape': ambientLandscape,
+    'defaultAspect': defaultAspect,
     'seekbarStyle': PlaybackPrefs.normalizeSeekbarStyle(seekbarStyle),
     // No url: the Activity opens on its loading screen and asks Dart for the
     // episode over the channel, so the user never waits on a blank route.
@@ -420,6 +425,7 @@ Map<String, dynamic> phonePlayerArgs({
     'coverHeaders': coverHeaders ?? const <String, String>{},
     'playerOrientation': playerOrientation,
     'portraitVideoEdgeToEdge': portraitVideoEdgeToEdge,
+    'playerRespectNotch': playerRespectNotch,
     'controlLayout': ?controlLayout,
     'watchData': ?watchData,
     'showDescription': ?showDescription,
@@ -868,6 +874,8 @@ class PhoneNativePlayer {
           onEngineFallback != null &&
           prefs.autoPlayerFallback,
       ambientPlayer: prefs.ambientPlayer,
+      ambientLandscape: prefs.ambientLandscape,
+      defaultAspect: prefs.defaultAspect,
       seekbarStyle: prefs.seekbarStyle,
       playerUiStyle: prefs.playerUiStyle,
       playerGlassBlur: prefs.playerGlassBlur,
@@ -934,6 +942,7 @@ class PhoneNativePlayer {
       loadingLogo: loadingLogo,
       playerOrientation: prefs.playerOrientation,
       portraitVideoEdgeToEdge: prefs.portraitVideoEdgeToEdge,
+      playerRespectNotch: prefs.playerRespectNotch,
       controlLayout: {
         'top': prefs.playerBarTop ?? PlayerControlsConfig.defaultTop,
         'left': prefs.playerBarLeft ?? PlayerControlsConfig.defaultLeft,
@@ -2029,6 +2038,13 @@ class PhoneNativePlayer {
           payload['positionMs'] =
               (args?['positionMs'] as num?)?.toInt() ?? payload['positionMs'];
           return payload;
+        }
+      case 'setAmbientLandscape':
+        {
+          final value = _callArgs(call)?['value'] as bool?;
+          if (value == null) return null;
+          await sl<PlaybackPrefs>().setAmbientLandscape(value);
+          return null;
         }
       case 'setAutoplayNext':
         {

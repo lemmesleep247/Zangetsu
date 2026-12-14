@@ -3164,8 +3164,13 @@
 	"playerUiClassic": "Klasik",
 	"playerUiGlassDock": "Nuvio Larp",
 	"playerGlassBlur": "Buram kaca",
+	"playerRespectNotch": "Hindari takik layar",
+	"playerRespectNotchHelp": "Jauhkan kontrol pemutar dari takik kamera dalam orientasi lanskap",
 	"playerGlassBlurHelp": "Berlaku untuk Nuvio Larp.",
 	"playerGlassLive": "Langsung",
 	"playerGlassEndsAt": "Berakhir pukul {time}",
-	"playerGlassEpisode": "E{episode}"
+	"playerGlassEpisode": "E{episode}",
+	"downloadLiveUpdates": "Pembaruan unduhan langsung",
+	"downloadLiveUpdatesSubtitle": "Tampilkan progres unduhan aktif di tampilan sistem Android yang didukung.",
+	"downloadLiveUpdatesSettings": "Pengaturan Pembaruan Langsung sistem"
 }

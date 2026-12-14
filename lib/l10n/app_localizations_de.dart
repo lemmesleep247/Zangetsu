@@ -6675,6 +6675,13 @@ class AppLocalizationsDe extends AppLocalizations {
   String get playerGlassBlur => 'Glasunschärfe';
 
   @override
+  String get playerRespectNotch => 'Displayaussparung berücksichtigen';
+
+  @override
+  String get playerRespectNotchHelp =>
+      'Bedienelemente im Querformat von der Kameraaussparung fernhalten';
+
+  @override
   String get playerGlassBlurHelp => 'Gilt für Nuvio Larp.';
 
   @override
@@ -6689,4 +6696,15 @@ class AppLocalizationsDe extends AppLocalizations {
   String playerGlassEpisode(String episode) {
     return 'F$episode';
   }
+
+  @override
+  String get downloadLiveUpdates => 'Live-Download-Updates';
+
+  @override
+  String get downloadLiveUpdatesSubtitle =>
+      'Zeigt den Fortschritt aktiver Downloads auf unterstützten Android-Systemoberflächen an.';
+
+  @override
+  String get downloadLiveUpdatesSettings =>
+      'Systemeinstellungen für Live-Updates';
 }

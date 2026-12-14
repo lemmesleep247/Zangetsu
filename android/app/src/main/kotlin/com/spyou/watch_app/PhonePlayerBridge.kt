@@ -291,6 +291,10 @@ object PhonePlayerBridge {
                 call.argument<Boolean>("autoPlayerFallback") ?: false)
             i.putExtra(PhonePlayerIntent.EXTRA_AMBIENT_ENABLED,
                 call.argument<Boolean>("ambientPlayer") ?: true)
+            i.putExtra(PhonePlayerIntent.EXTRA_AMBIENT_LANDSCAPE,
+                call.argument<Boolean>("ambientLandscape") ?: false)
+            i.putExtra(PhonePlayerIntent.EXTRA_DEFAULT_ASPECT,
+                call.argument<String>("defaultAspect") ?: "fit")
             call.argument<Map<String, Any?>>("controlLayout")?.let {
                 i.putExtra(PhonePlayerIntent.EXTRA_CONTROLS, org.json.JSONObject(it).toString())
             }
@@ -490,6 +494,10 @@ object PhonePlayerBridge {
                 PhonePlayerIntent.normalizePlayerGlassBlur(
                     call.argument<Any>(PhonePlayerIntent.EXTRA_PLAYER_GLASS_BLUR),
                 ),
+            )
+            i.putExtra(
+                PhonePlayerIntent.EXTRA_PLAYER_RESPECT_NOTCH,
+                call.argument<Boolean>(PhonePlayerIntent.EXTRA_PLAYER_RESPECT_NOTCH) ?: false,
             )
             if (playerUiStyle == "glass_dock") {
                 val showLogo = call.argument<Boolean>(PhonePlayerIntent.EXTRA_GLASS_TITLE_LOGO) ?: false

@@ -6644,6 +6644,13 @@ class AppLocalizationsTr extends AppLocalizations {
   String get playerGlassBlur => 'Cam bulanıklığı';
 
   @override
+  String get playerRespectNotch => 'Ekran çentiğini dikkate al';
+
+  @override
+  String get playerRespectNotchHelp =>
+      'Yatay modda oynatıcı kontrollerini kamera çentiğinden uzak tut';
+
+  @override
   String get playerGlassBlurHelp => 'Nuvio Larp için geçerlidir.';
 
   @override
@@ -6658,4 +6665,14 @@ class AppLocalizationsTr extends AppLocalizations {
   String playerGlassEpisode(String episode) {
     return 'B$episode';
   }
+
+  @override
+  String get downloadLiveUpdates => 'Canlı indirme güncellemeleri';
+
+  @override
+  String get downloadLiveUpdatesSubtitle =>
+      'Etkin indirmelerin ilerlemesini desteklenen Android sistem alanlarında gösterir.';
+
+  @override
+  String get downloadLiveUpdatesSettings => 'Sistem Canlı Güncelleme ayarları';
 }

@@ -6525,6 +6525,12 @@ class AppLocalizationsJa extends AppLocalizations {
   String get playerGlassBlur => 'ガラスのぼかし';
 
   @override
+  String get playerRespectNotch => '画面の切り欠きを避ける';
+
+  @override
+  String get playerRespectNotchHelp => '横向き表示でプレーヤーの操作ボタンがカメラの切り欠きに重ならないようにします';
+
+  @override
   String get playerGlassBlurHelp => 'Nuvio Larp に適用されます。';
 
   @override
@@ -6539,4 +6545,14 @@ class AppLocalizationsJa extends AppLocalizations {
   String playerGlassEpisode(String episode) {
     return '第$episode話';
   }
+
+  @override
+  String get downloadLiveUpdates => 'ダウンロードのライブ更新';
+
+  @override
+  String get downloadLiveUpdatesSubtitle =>
+      '対応する Android のシステム画面に、実行中のダウンロードの進行状況を表示します。';
+
+  @override
+  String get downloadLiveUpdatesSettings => 'システムのライブ更新設定';
 }
