@@ -12,6 +12,7 @@ import android.media.AudioManager
 import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
+import android.graphics.Color
 import android.view.Gravity
 import android.view.HapticFeedbackConstants
 import android.view.MotionEvent
@@ -2927,6 +2928,114 @@ open class PhonePlayerActivity : Activity(), PhonePlayerHost {
         panel.header.findViewById<View>(R.id.watch_description_card).visibility = if (description.isEmpty()) View.GONE else View.VISIBLE
         PhoneWatchMotion.text(panel.header.findViewById(R.id.watch_description), description)
         panel.update(currentIndex)
+        refreshCommentPreview()
+    }
+
+    private var commentPreviewFor = -1
+    private var commentPreviewBox: View? = null
+    private var commentPreviewAsk = 0
+
+    /** Fills the Comments card with the top comment of this episode; stays hidden if there is none or the user is signed out. */
+    internal fun refreshCommentPreview(force: Boolean = false) {
+        val box = watchPanel?.header?.findViewById<View>(R.id.watch_comments_preview) ?: return
+        val channel = PhonePlayerBridge.channel ?: return
+        val idx = currentIndex
+        // A rotated page inflates a fresh header, so the same episode still needs filling in.
+        if (!force && idx == commentPreviewFor && box === commentPreviewBox) return
+        commentPreviewFor = idx
+        commentPreviewBox = box
+        val ask = ++commentPreviewAsk
+        val countView = watchPanel?.header?.findViewById<TextView>(R.id.watch_comments_count)
+        // A new episode starts clean; a refresh after the sheet closes keeps what is shown, so the card never collapses and re-expands.
+        if (!force) {
+            box.visibility = View.GONE
+            countView?.visibility = View.GONE
+        }
+        channel.invokeMethod("commentsCall", mapOf("sessionId" to sessionId, "index" to idx, "op" to "count"),
+            object : io.flutter.plugin.common.MethodChannel.Result {
+                override fun success(result: Any?) {
+                    if (ask != commentPreviewAsk || isDestroyed) return
+                    val n = ((result as? Map<*, *>)?.get("count") as? Number)?.toInt() ?: return
+                    countView?.apply { if (n > 0) { text = n.toString(); visibility = View.VISIBLE } else visibility = View.GONE }
+                }
+                override fun error(code: String, message: String?, details: Any?) {}
+                override fun notImplemented() {}
+            })
+        val args = mapOf("sessionId" to sessionId, "index" to idx, "op" to "list", "sort" to "top")
+        channel.invokeMethod("commentsCall", args, object : io.flutter.plugin.common.MethodChannel.Result {
+            override fun success(result: Any?) {
+                if (ask != commentPreviewAsk || isDestroyed) return
+                val m = result as? Map<*, *>
+                if (m == null || m["ok"] != true) { commentPreviewFor = -1; return }
+                val first = ((m["pinned"] as? List<*>)?.firstOrNull() ?: (m["items"] as? List<*>)?.firstOrNull()) as? Map<*, *>
+                val avatar = box.findViewById<TextView>(R.id.watch_comments_avatar)
+                val avatarBox = box.findViewById<View>(R.id.watch_comments_avatar_box)
+                val photo = box.findViewById<android.widget.ImageView>(R.id.watch_comments_photo)
+                val label = box.findViewById<TextView>(R.id.watch_comments_text)
+                if (first == null) {
+                    avatarBox.visibility = View.GONE
+                    label.layoutParams = (label.layoutParams as LinearLayout.LayoutParams).apply { marginStart = 0 }
+                    label.text = getString(R.string.phone_player_comment_preview_empty)
+                    box.visibility = View.VISIBLE
+                    return
+                }
+                avatarBox.visibility = View.VISIBLE
+                label.layoutParams = (label.layoutParams as LinearLayout.LayoutParams).apply { marginStart = (10 * resources.displayMetrics.density).toInt() }
+                val name = (first["name"] as? String).orEmpty().trim()
+                val body = (first["body"] as? String).orEmpty().replace(Regex("\\s+"), " ").trim()
+                val line = when {
+                    first["spoiler"] == true -> getString(R.string.phone_player_comment_preview_spoiler)
+                    body.isEmpty() && first["gif"] != null -> "GIF"
+                    else -> body
+                }
+                if (line.isEmpty()) return
+                val hue = ((name.hashCode() and 0x7fffffff) % 360).toFloat()
+                avatar.text = name.firstOrNull()?.uppercaseChar()?.toString() ?: "?"
+                avatar.background = android.graphics.drawable.GradientDrawable().apply {
+                    shape = android.graphics.drawable.GradientDrawable.OVAL
+                    setColor(android.graphics.Color.HSVToColor(floatArrayOf(hue, 0.55f, 0.55f)))
+                }
+                label.text = line
+                avatarBox.clipToOutline = true
+                avatarBox.outlineProvider = object : android.view.ViewOutlineProvider() {
+                    override fun getOutline(v: View, o: android.graphics.Outline) { o.setOval(0, 0, v.width, v.height) }
+                }
+                val photoUrl = (first["photo"] as? String)?.takeIf { it.startsWith("https://") }
+                if (photo.tag != photoUrl) {
+                    photo.setImageDrawable(null)
+                    photo.tag = null
+                    photoUrl?.let { loadCommentPhoto(it, photo) }
+                }
+                box.visibility = View.VISIBLE
+            }
+            override fun error(code: String, message: String?, details: Any?) { commentPreviewFor = -1 }
+            override fun notImplemented() { commentPreviewFor = -1 }
+        })
+    }
+
+    /** Same disk cache as the comments sheet, so a photo seen there shows here at once. Until it loads (or if it fails) the letter stays. */
+    private fun loadCommentPhoto(url: String, view: android.widget.ImageView) {
+        view.tag = url
+        Thread {
+            val bmp = runCatching {
+                val dir = java.io.File(cacheDir, "comment_images").apply { mkdirs() }
+                val file = java.io.File(dir, java.security.MessageDigest.getInstance("SHA-1")
+                    .digest(url.toByteArray()).joinToString("") { "%02x".format(it) })
+                val bytes = if (file.isFile && file.length() in 1..2_000_000L) file.readBytes() else {
+                    val c = java.net.URL(url).openConnection() as java.net.HttpURLConnection
+                    c.connectTimeout = 8000; c.readTimeout = 8000
+                    val got = c.inputStream.use { it.readBytes() }.takeIf { it.size <= 2_000_000 } ?: return@runCatching null
+                    file.writeBytes(got); got
+                }
+                val o = android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                android.graphics.BitmapFactory.decodeByteArray(bytes, 0, bytes.size, o)
+                var sample = 1
+                while (o.outWidth / sample > 192) sample *= 2
+                android.graphics.BitmapFactory.decodeByteArray(bytes, 0, bytes.size,
+                    android.graphics.BitmapFactory.Options().apply { inSampleSize = sample })
+            }.getOrNull()
+            runOnUiThread { if (bmp != null && !isDestroyed && view.tag == url) view.setImageBitmap(bmp) }
+        }.start()
     }
 
     internal var watchDownloadSheet: PhoneWatchDownloadSheet? = null
@@ -3021,12 +3130,7 @@ open class PhonePlayerActivity : Activity(), PhonePlayerHost {
 
     internal fun showComingSoon() {
         handler.removeCallbacks(hideRunnable)
-        PhonePlayerSheet(this)
-            .setTitle(getString(R.string.phone_player_watch_comments))
-            .setMessage(getString(R.string.phone_player_watch_coming_soon))
-            .setPositiveButton(android.R.string.ok, null)
-            .setOnDismissListener { bumpControls() }
-            .showForPlayer()
+        PhoneCommentsSheet(this, currentIndex).show()
     }
 
     /** Hands the stream to the engine. ExoPlayer builds its media source here; mpv just opens the URL. */
@@ -3406,6 +3510,14 @@ open class PhonePlayerActivity : Activity(), PhonePlayerHost {
                     } else if (next == null) {
                         failoverFailed()
                     } else {
+                        val name = (next["label"] as? String).orEmpty().trim()
+                            .ifEmpty { (next["quality"] as? String).orEmpty().trim() }
+                            .ifEmpty { getString(R.string.phone_player_another_server) }
+                        hopToast(getString(
+                            if (forbidden) R.string.phone_player_source_blocked_next
+                            else R.string.phone_player_source_failed_next,
+                            name,
+                        ))
                         playMirror(next, position, generation)
                     }
                 }
@@ -3428,7 +3540,7 @@ open class PhonePlayerActivity : Activity(), PhonePlayerHost {
     internal fun failoverFailed() {
         failoverInFlight = false
         if (playbackStarted) {
-            toast("All sources failed")
+            toast(getString(R.string.phone_player_all_sources_failed))
             finish()
         } else {
             failSwitch(getString(R.string.phone_player_error_load))
@@ -3451,6 +3563,37 @@ open class PhonePlayerActivity : Activity(), PhonePlayerHost {
     }
 
     override fun showToast(message: String) = runOnUiThread { toast(message) }
+
+    private var hopToastView: TextView? = null
+
+    /** Dark pill at the top, like the Flutter player's status toast. */
+    internal fun hopToast(message: String) {
+        if (!uiAlive() || !intent.getBooleanExtra(PhonePlayerIntent.EXTRA_SERVER_FAIL_TOAST, false)) return
+        val root = findViewById<ViewGroup>(android.R.id.content) ?: return
+        hopToastView?.let { root.removeView(it) }
+        val pill = TextView(this).apply {
+            text = message
+            setTextColor(Color.WHITE)
+            textSize = 14f
+            maxLines = 2
+            setPadding(dp(14), dp(8), dp(14), dp(8))
+            background = android.graphics.drawable.GradientDrawable().apply {
+                setColor(0xCC000000.toInt())
+                cornerRadius = dpF(20f)
+            }
+            isClickable = false
+        }
+        val lp = FrameLayout.LayoutParams(
+            ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT,
+            Gravity.TOP or Gravity.CENTER_HORIZONTAL,
+        ).apply { topMargin = dp(56); marginStart = dp(24); marginEnd = dp(24) }
+        root.addView(pill, lp)
+        hopToastView = pill
+        handler.postDelayed({
+            if (hopToastView === pill) hopToastView = null
+            (pill.parent as? ViewGroup)?.removeView(pill)
+        }, 2500)
+    }
 
     internal fun toast(message: String) {
         android.widget.Toast.makeText(this, message, android.widget.Toast.LENGTH_SHORT).show()
@@ -3763,7 +3906,7 @@ open class PhonePlayerActivity : Activity(), PhonePlayerHost {
         val footer = listOfNotNull(
             PhonePlayerSheet.SheetRow("Search online", icon = R.drawable.sheet_ic_search) {
                 if (subtitleStyleDialog?.isShowing != true) {
-                    subtitleStyleDialog = PhonePlayerBridge.openFlutterSheet(this, "openOnlineSubtitles")
+                    subtitleStyleDialog = PhonePlayerBridge.openFlutterSheet(this, "openOnlineSubtitles", mapOf("index" to currentIndex))
                 }
             },
             PhonePlayerSheet.SheetRow("Load from file", icon = R.drawable.sheet_ic_file) { pickSubtitleFile() },
@@ -5328,10 +5471,14 @@ open class PhonePlayerActivity : Activity(), PhonePlayerHost {
         if (newZoom > 1f) {
             // Focal-anchored: the content point under the fingers stays put,
             // so the video grows around your grip instead of sliding away.
+            // The fingers are measured from the screen's corner, the picture scales about its
+            // centre: take the centre off first, or every pinch slides the picture to the right.
             val f = focal(pts[0], pts[1])
+            val fx = f.first - vWidth() / 2f
+            val fy = f.second - vHeight() / 2f
             val ratio = newZoom / zoom.coerceAtLeast(1f)
-            panX = f.first - (f.first - panX) * ratio
-            panY = f.second - (f.second - panY) * ratio
+            panX = fx - (fx - panX) * ratio
+            panY = fy - (fy - panY) * ratio
             val maxX = w * (newZoom - 1f) / 2f
             val maxY = h * (newZoom - 1f) / 2f
             panX = panX.coerceIn(-maxX, maxX)

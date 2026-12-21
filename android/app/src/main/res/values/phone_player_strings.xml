@@ -50,6 +50,10 @@
     <string name="phone_player_quick_speed">Speed</string>
     <string name="phone_player_status_finding">Finding sources&#8230;</string>
     <string name="phone_player_status_starting">Starting stream&#8230;</string>
+    <string name="phone_player_source_failed_next">That source failed. Trying %1$s</string>
+    <string name="phone_player_source_blocked_next">That source was blocked or expired. Trying %1$s</string>
+    <string name="phone_player_another_server">another server</string>
+    <string name="phone_player_all_sources_failed">All sources failed</string>
     <string name="phone_player_status_retrying">Trying another source&#8230;</string>
     <string name="phone_player_error_title">Couldn\'t play this video</string>
     <string name="phone_player_error_load">Couldn\'t load this episode</string>
@@ -61,7 +65,6 @@
     <string name="phone_player_watch_server">Server</string>
     <string name="phone_player_watch_audio">Audio</string>
     <string name="phone_player_watch_comments">Comments</string>
-    <string name="phone_player_watch_coming_soon">Coming soon</string>
     <string name="phone_player_watch_up_next">Up next</string>
     <string name="phone_player_watch_autoplay">Auto-play</string>
     <string name="phone_player_watch_all_episodes">All episodes (%1$d)</string>
@@ -129,4 +132,7 @@
     <string name="phone_player_loading">Loading…</string>
     <string name="phone_player_server_n">Server %1$d</string>
     <string name="phone_player_mpv_unavailable">mpv isn\'t available on this device, using Android Player</string>
+    <string name="phone_player_comment_preview_spoiler">Spoiler hidden</string>
+    <string name="phone_player_comment_preview_empty">No comments yet</string>
+    <string name="phone_player_comments_view_all">View all</string>
 </resources>

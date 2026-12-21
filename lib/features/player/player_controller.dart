@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:io';
+import 'dart:ui' show PlatformDispatcher;
 
 import 'package:dio/dio.dart';
 import 'package:equatable/equatable.dart';
@@ -9,6 +10,9 @@ import 'package:flutter/services.dart' show rootBundle, PlatformException;
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'engine/z_types.dart';
 import '../../core/platform/app_paths.dart';
+import '../../core/locale/locale_controller.dart';
+import '../../l10n/app_localizations_en.dart';
+import '../../l10n/l10n.dart';
 import 'package:path_provider/path_provider.dart';
 
 import '../../core/app_mode.dart';
@@ -448,6 +452,32 @@ class PlayerCubit extends Cubit<PlayerState> {
   /// shows as a transient toast. Auto-clears after a couple of seconds.
   final ValueNotifier<String?> toast = ValueNotifier<String?>(null);
   Timer? _toastTimer;
+
+  /// Name for the "Trying …" toast: the server's label, else its quality.
+  String _hopName(VideoSource s) {
+    final l = s.label?.trim();
+    if (l != null && l.isNotEmpty) return l;
+    final q = s.quality?.trim();
+    return q != null && q.isNotEmpty ? q : _l10n.anotherServer;
+  }
+
+  /// Translations without a BuildContext: the app's chosen locale, else the
+  /// device's, else English.
+  AppLocalizations get _l10n {
+    try {
+      return lookupAppLocalizations(
+        LocaleController.locale ?? PlatformDispatcher.instance.locale,
+      );
+    } catch (_) {
+      return AppLocalizationsEn();
+    }
+  }
+
+  /// Server-switch messages, shown only when the user turned them on.
+  void _hopToast(String msg) {
+    if (sl<PlaybackPrefs>().serverFailToast) _toast(msg);
+  }
+
   void _toast(String msg, {Duration duration = const Duration(seconds: 2)}) {
     toast.value = msg;
     _toastTimer?.cancel();
@@ -479,6 +509,11 @@ class PlayerCubit extends Cubit<PlayerState> {
   // of the last USER seek, which is a legitimate jump we must not reject.
   Duration _goodPos = Duration.zero;
   int _goodPosMs = 0;
+
+  /// True from the moment we switch episodes until the new file is opened. The old
+  /// video keeps playing while the new one's sources load, and its position
+  /// events must not be saved under (or drive the prefetch of) the new episode.
+  bool _oldFileStillPlaying = false;
   int _userSeekMs = 0;
   int _lastResumeSeekMs = 0; // throttle for the resume re-seek (anti-thrash)
   int _lastHistoryMs = 0; // throttle: last wall-clock ms we wrote progress
@@ -1131,6 +1166,7 @@ class PlayerCubit extends Cubit<PlayerState> {
     );
     _subs.add(
       player.stream.position.listen((p) {
+        if (_oldFileStillPlaying) return;
         final jumped = (p - _lastPos).abs() > const Duration(seconds: 3);
         _lastPos = p;
         // Keep the resume target as a FLOOR for re-opens until we're safely past
@@ -2226,7 +2262,16 @@ class PlayerCubit extends Cubit<PlayerState> {
     await _persist(flush: true);
     // Only drop the pending resume when actually switching episodes — a
     // same-episode re-open (recovery/failover) must keep targeting it.
-    if (index != state.currentIndex) _pendingResume = Duration.zero;
+    if (index != state.currentIndex) {
+      _pendingResume = Duration.zero;
+      // The old episode was just saved above. From here until the new file opens,
+      // positions still arriving belong to the old one: without this the new
+      // episode got the old position as its resume mark and started there.
+      _oldFileStillPlaying = true;
+      _lastPos = Duration.zero;
+      _goodPos = Duration.zero;
+      _goodPosMs = 0;
+    }
     _tried.clear();
     _sourceHops = 0;
     _recovering = false;
@@ -3148,6 +3193,7 @@ class PlayerCubit extends Cubit<PlayerState> {
         if (invalidatesSoftwareRetry) _recovering = false;
       }
       await player.open(Media(playUrl, httpHeaders: s.headers));
+      if (g == _gen) _oldFileStillPlaying = false; // the new file is loaded now
       if (g == _gen && !isClosed) {
         _simklOpening = false;
         _syncSimkl();
@@ -3398,7 +3444,7 @@ class PlayerCubit extends Cubit<PlayerState> {
       // Say so, the same way a stall failover already does. Silence here
       // looked identical to a frozen screen at the exact moment the player
       // was working hardest.
-      _toast("That one didn't cut. Trying another source.");
+      _hopToast(_l10n.serverNotStartedTrying(_hopName(next)));
       await _open(next, seekTo: _lastPos);
       _applyDefaultQuality(); // honor the quality pref on the fallback source too
     } else if (!await _tryNextSource()) {
@@ -3491,7 +3537,7 @@ class PlayerCubit extends Cubit<PlayerState> {
     await _cancelProgressive();
     _sourceHops++;
     resolver.markSourceUnplayable(epUrl, winner, category: _activeCategory);
-    _toast('That one didn\'t cut. Trying another source.');
+    _hopToast(_l10n.serverFailedTryingAnother);
     try {
       final resolved = await _resolveNoted(epUrl);
       if (gen != _gen) return true; // superseded; leaving is not a dead end
@@ -3646,7 +3692,7 @@ class PlayerCubit extends Cubit<PlayerState> {
       preferQuality: _preferredQuality(),
     );
     if (next != null) {
-      _toast('Switching server…');
+      _hopToast(_l10n.serverNoReplyTrying(_hopName(next)));
       await _open(next, seekTo: _lastPos);
       _applyDefaultQuality();
     } else {
@@ -4141,6 +4187,7 @@ class PlayerCubit extends Cubit<PlayerState> {
 
   Future<void> _persist({bool flush = false}) async {
     if (peek) return; // just looking — leave saved progress alone
+    if (_oldFileStillPlaying) return; // that position is the previous episode's
     // Nothing watched yet — don't overwrite a real mark with position 0.
     if (_lastPos <= Duration.zero) return;
     // Ignore a clearly bogus position (mpv occasionally emits a spurious huge

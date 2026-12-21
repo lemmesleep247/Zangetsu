@@ -10,6 +10,12 @@ import 'package:path_provider/path_provider.dart';
 import 'playback_loading_title.dart' show playbackArtworkHeaders;
 
 import '../../core/di/injector.dart';
+import '../../core/profiles/viewer_profile.dart';
+import '../auth/auth_cubit.dart';
+import '../comments/comments_api.dart';
+import '../comments/comments_cubit.dart';
+import '../comments/moderation.dart';
+import '../comments/phone_comments_bridge.dart';
 import '../../core/stremio/stremio_manager.dart';
 import '../../core/stremio/stremio_ref.dart';
 import '../../core/stremio/stremio_subtitles.dart';
@@ -323,6 +329,7 @@ Map<String, dynamic> phonePlayerArgs({
   bool isMovie = false,
   bool stremioSubtitles = false,
   bool autoPlayerFallback = false,
+  bool serverFailToast = false,
   bool ambientPlayer = true,
   bool ambientLandscape = false,
   String defaultAspect = 'fit',
@@ -371,6 +378,7 @@ Map<String, dynamic> phonePlayerArgs({
     },
     if (stremioSubtitles) 'stremioSubtitles': true,
     if (autoPlayerFallback) 'autoPlayerFallback': true,
+    if (serverFailToast) 'serverFailToast': true,
     'ambientPlayer': ambientPlayer,
     'ambientLandscape': ambientLandscape,
     'defaultAspect': defaultAspect,
@@ -1010,6 +1018,7 @@ class PhoneNativePlayer {
           engineFallback != null &&
           onEngineFallback != null &&
           prefs.autoPlayerFallback,
+      serverFailToast: prefs.serverFailToast,
       ambientPlayer: prefs.ambientPlayer,
       ambientLandscape: prefs.ambientLandscape,
       defaultAspect: prefs.defaultAspect,
@@ -1291,7 +1300,10 @@ class PhoneNativePlayer {
 
   /// Online subtitle search over the native player; the chosen file is handed
   /// back to the player as a new track.
-  static Future<void> _searchSubtitlesOnline(int sessionId) async {
+  static Future<void> _searchSubtitlesOnline(
+    int sessionId, {
+    int? index,
+  }) async {
     final navigator = rootNavigatorKey.currentState;
     if (navigator == null || _subtitleStyleOpen) return;
     _subtitleStyleOpen = true;
@@ -1305,11 +1317,17 @@ class PhoneNativePlayer {
       final title = _showTitle.trim().isNotEmpty
           ? _showTitle.trim()
           : (_scrobbleTitle?.trim() ?? '');
+      final ep = (index != null && index >= 0 && index < _episodes.length)
+          ? _episodes[index]
+          : null;
       await showOnlineSubtitleSheet(
         navigator.context,
         initialQuery: title,
         imdbId: _imdbId,
         tmdbId: _tmdbId,
+        isTv: _tmdbIsTv && ep != null,
+        season: _tmdbIsTv && ep != null ? (seasonOf(ep) ?? 1) : null,
+        episode: _tmdbIsTv ? ep?.number?.toInt() : null,
         onRoute: (route) => _subtitleStyleRoute = route,
         onApply: (path) async {
           if (sessionId != _sessionId) return;
@@ -1620,7 +1638,10 @@ class PhoneNativePlayer {
             onlineArgs?['sessionId'] != _sessionId) {
           return null;
         }
-        await _searchSubtitlesOnline(_sessionId);
+        await _searchSubtitlesOnline(
+          _sessionId,
+          index: (onlineArgs?['index'] as num?)?.toInt(),
+        );
         return null;
       case 'openSubtitleLanguage':
         final args = _callArgs(call);
@@ -1970,6 +1991,32 @@ class PhoneNativePlayer {
               phoneSourceMap(sources[i], i),
           ],
         };
+      case 'commentsCall':
+        final ca = _callArgs(call);
+        if (ca == null || ca['sessionId'] != _sessionId) return null;
+        final ci = ca['index'];
+        final cep = ci is int && ci >= 0 && ci < _episodes.length
+            ? _episodes[ci]
+            : null;
+        final profile = sl<ViewerProfileStore>().activeProfile;
+        return PhoneCommentsBridge(
+          api: sl<CommentsApi>(),
+          account: sl<CommentsAccountCubit>(),
+          moderation: sl<ModerationApi>(),
+        ).handle(
+          ca,
+          PhoneCommentsContext(
+            malId: _malId,
+            tmdbId: _tmdbId,
+            imdbId: _imdbId,
+            isMovie: _isMovie,
+            number: cep?.number,
+            season: cep?.season,
+            profileId: profile.id,
+            isKids: profile.isKids,
+            signedIn: sl<AuthCubit>().state.isLoggedIn,
+          ),
+        );
       case 'watchEpisodeState':
       case 'setWatchEpisodeWatched':
       case 'watchEpisodeMirrors':
