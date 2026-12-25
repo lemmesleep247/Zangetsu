@@ -5,6 +5,7 @@ import '../../core/theme/app_text.dart';
 import '../../core/ui/source_icon_tile.dart';
 import '../../core/ui/states.dart';
 import '../../l10n/l10n.dart';
+import '../../core/ui/global_messenger.dart';
 
 /// The Installed / Repositories / Updates tab bar every provider screen shares,
 /// so the pill highlight and spacing are defined once.
@@ -195,13 +196,13 @@ class SourceCountBadge extends StatelessWidget {
       style: AppText.caption.copyWith(
         fontSize: 12,
         fontWeight: FontWeight.w800,
-        color: _onAccent,
+        color: onAccent,
       ),
     ),
   );
 }
 
-Color get _onAccent =>
+Color get onAccent =>
     ThemeData.estimateBrightnessForColor(AppColors.accent) == Brightness.dark
     ? Colors.white
     : Colors.black;
@@ -221,6 +222,8 @@ class SourceRow extends StatelessWidget {
     this.active = false,
     this.dimmed = false,
     this.onTap,
+    this.onLongPress,
+    this.leading,
     this.trailing = const [],
   });
 
@@ -237,6 +240,10 @@ class SourceRow extends StatelessWidget {
   final bool active;
   final bool dimmed;
   final VoidCallback? onTap;
+  final VoidCallback? onLongPress;
+
+  /// Replaces the plain round logo.
+  final Widget? leading;
   final List<Widget> trailing;
 
   Widget _tag(String text, {bool warn = false}) => Container(
@@ -259,18 +266,21 @@ class SourceRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) => InkWell(
     onTap: onTap,
+    onLongPress: onLongPress,
     child: Padding(
       padding: const EdgeInsetsDirectional.fromSTEB(18, 10, 10, 10),
       child: Row(
         children: [
           Opacity(
             opacity: dimmed ? 0.45 : 1,
-            child: SourceIconTile(
-              name: name,
-              icon: icon,
-              size: logoSize,
-              round: true,
-            ),
+            child:
+                leading ??
+                SourceIconTile(
+                  name: name,
+                  icon: icon,
+                  size: logoSize,
+                  round: true,
+                ),
           ),
           const SizedBox(width: 15),
           Expanded(
@@ -382,11 +392,13 @@ class SourceMenuItem {
   final bool destructive;
 }
 
-/// The bottom sheet behind a row's ⋮ button.
+/// The bottom sheet behind a row's ⋮ button. [about] is a longer text under the
+/// name.
 Future<void> showSourceMenu(
   BuildContext context, {
   required String name,
   String detail = '',
+  String about = '',
   String? icon,
   required List<SourceMenuItem> items,
 }) => showModalBottomSheet<void>(
@@ -403,6 +415,19 @@ Future<void> showSourceMenu(
         mainAxisSize: MainAxisSize.min,
         children: [
           SourceRow(name: name, detail: detail, icon: icon, logoSize: 46),
+          if (about.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(24, 4, 24, 8),
+              child: Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: Text(
+                  about,
+                  style: AppText.caption.copyWith(
+                    color: AppColors.textSecondary,
+                  ),
+                ),
+              ),
+            ),
           const SizedBox(height: 4),
           for (final item in items)
             ListTile(
@@ -555,17 +580,18 @@ class _SourceUpdatesTabState extends State<SourceUpdatesTab>
     ScaffoldMessengerState messenger,
   ) async {
     if (!_busy.add(item.id)) return;
+    final l10n = globalL10n;
     _changed();
     try {
       await item.apply();
       messenger
         ..clearSnackBars()
-        ..showSnackBar(SnackBar(content: Text('Updated ${item.name}')));
+        ..showSnackBar(SnackBar(content: Text(l10n.updatedName(item.name))));
     } catch (e) {
       messenger
         ..clearSnackBars()
         ..showSnackBar(
-          SnackBar(content: Text("Couldn't update ${item.name}: $e")),
+          SnackBar(content: Text(l10n.srcUpdateFailedName(item.name, '$e'))),
         );
     } finally {
       _busy.remove(item.id);
@@ -593,9 +619,9 @@ class _SourceUpdatesTabState extends State<SourceUpdatesTab>
     super.build(context);
     final items = widget.items;
     if (items.isEmpty) {
-      return const EmptyState(
+      return EmptyState(
         icon: Icons.check_circle_outline_rounded,
-        message: 'Everything is up to date',
+        message: context.l10n.srcUpToDate,
       );
     }
     if (!widget.flat) {
@@ -623,13 +649,13 @@ class _SourceUpdatesTabState extends State<SourceUpdatesTab>
                   child: Text(
                     items.length == 1
                         ? context.l10n.oneUpdate
-                        : '${items.length} updates',
+                        : context.l10n.nUpdates(items.length),
                     style: AppText.headline,
                   ),
                 ),
                 if (items.length > 1)
                   SourcePillButton(
-                    label: 'Update all',
+                    label: context.l10n.srcUpdateAll,
                     onPressed: _all ? null : _runAll,
                   ),
               ],
@@ -726,7 +752,7 @@ class _UpdateRow extends StatelessWidget {
                 minimumSize: const Size(96, 36),
                 shape: const StadiumBorder(),
               ),
-              child: const Text('Update'),
+              child: Text(context.l10n.update),
             ),
         ],
       ),
